@@ -1,0 +1,106 @@
+{% extends "base_admin.html" %}
+{% load static %}
+{% block title %}Admin Account Management{% endblock %}
+{% block page_heading %}Admin Account Management{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <form method="get" class="flex flex-wrap items-center gap-2">
+      <input type="text" name="q" value="{{ q }}" placeholder="Search name, username, email..."
+        class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-brand-600 focus:outline-none w-60">
+      <select name="role" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+        <option value="">All Roles</option>
+        {% for r in roles %}
+          <option value="{{ r.pk }}" {% if selected_role == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>
+        {% endfor %}
+      </select>
+      <select name="status" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+        <option value="">All Statuses</option>
+        <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active</option>
+        <option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>Deactivated</option>
+        <option value="locked" {% if selected_status == 'locked' %}selected{% endif %}>Locked</option>
+      </select>
+      <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold cursor-pointer">Filter</button>
+      {% if q or selected_role or selected_status %}
+        <a href="{% url 'accounts:admin_list' %}" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-600 hover:bg-slate-50">Reset</a>
+      {% endif %}
+    </form>
+
+    <a href="{% url 'accounts:admin_create' %}" class="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-xs transition">
+      + Add Admin Account
+    </a>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+          <tr>
+            <th class="px-5 py-3">Admin</th>
+            <th class="px-5 py-3">Role</th>
+            <th class="px-5 py-3">Contact</th>
+            <th class="px-5 py-3">Status</th>
+            <th class="px-5 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for acct in admins %}
+          <tr class="hover:bg-slate-50/70">
+            <td class="px-5 py-3.5">
+              <div class="flex items-center gap-3">
+                <img src="{% if acct.avatar %}{{ acct.avatar.url }}{% else %}{% static 'img/default_user_img.jpg' %}{% endif %}" alt="{{ acct.full_name }}" class="h-10 w-10 rounded-full object-cover border border-slate-200">
+                <div>
+                  <p class="font-semibold text-slate-900">{{ acct.full_name }}</p>
+                  <p class="text-xs text-slate-500">@{{ acct.username }} &middot; {{ acct.email|default:"No email" }}</p>
+                </div>
+              </div>
+            </td>
+            <td class="px-5 py-3.5">
+              <span class="inline-flex px-2.5 py-1 rounded-lg text-xs font-semibold {% if acct.is_super_admin %}bg-amber-50 text-amber-800 border border-amber-200{% else %}bg-brand-50 text-brand-700 border border-brand-200{% endif %}">
+                {{ acct.role.name|default:"Unassigned" }}
+              </span>
+            </td>
+            <td class="px-5 py-3.5 text-slate-600 text-xs">{{ acct.contact_number|default:"—" }}</td>
+            <td class="px-5 py-3.5">
+              {% if acct.is_locked_out %}
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700">Locked</span>
+              {% elif acct.is_active %}
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">Active</span>
+              {% else %}
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">Deactivated</span>
+              {% endif %}
+            </td>
+            <td class="px-5 py-3.5 text-right space-x-1.5 whitespace-nowrap">
+              {% if not acct.is_super_admin %}
+                <a href="{% url 'accounts:admin_edit' acct.pk %}" class="inline-block px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Edit</a>
+                {% if acct.is_locked_out %}
+                  <form method="post" action="{% url 'accounts:admin_unlock' acct.pk %}" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 hover:bg-sky-100 text-sky-700 cursor-pointer">Unlock</button>
+                  </form>
+                {% endif %}
+                <form method="post" action="{% url 'accounts:admin_toggle_status' acct.pk %}" class="inline" onsubmit="return confirm('Confirm status change for {{ acct.username|escapejs }}?');">
+                  {% csrf_token %}
+                  {% if acct.is_active %}
+                    <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer">Deactivate</button>
+                  {% else %}
+                    <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 cursor-pointer">Reactivate</button>
+                  {% endif %}
+                </form>
+              {% else %}
+                <span class="text-xs text-slate-400 italic">Protected</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="px-5 py-10 text-center text-slate-500">No admin accounts match your filter.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

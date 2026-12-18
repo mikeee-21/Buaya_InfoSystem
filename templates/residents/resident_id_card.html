@@ -1,0 +1,85 @@
+{% extends "base_print.html" %}
+{% load static %}
+{% block title %}Barangay Resident ID — {{ resident.full_name }}{% endblock %}
+{% block toolbar_title %}Printable Barangay Resident ID Card ({{ resident_id_code }}){% endblock %}
+
+{% block content %}
+<div class="space-y-8 flex flex-col items-center py-6">
+  <p class="no-print text-xs text-slate-500 text-center max-w-md">
+    Standard CR80 credit-card proportioned Barangay Resident ID (Front &amp; Back). Cut along outer dashed lines and laminate.
+  </p>
+
+  <!-- FRONT OF ID CARD -->
+  <div class="w-[3.45in] h-[2.18in] rounded-xl border-2 border-dashed border-slate-400 p-1 bg-white">
+    <div class="w-full h-full rounded-lg overflow-hidden border border-brand-800 flex flex-col justify-between bg-gradient-to-br from-emerald-50 via-white to-slate-50">
+      <!-- Top Header Band -->
+      <div class="bg-gradient-to-r from-brand-900 to-brand-700 text-white px-3 py-1.5 flex items-center justify-between">
+        <img src="{% if barangay_profile and barangay_profile.logo %}{{ barangay_profile.logo.url }}{% else %}{% static 'img/logo.jpg' %}{% endif %}" alt="Seal" class="h-8 w-8 rounded-full object-cover ring-1 ring-white/50">
+        <div class="text-center leading-tight">
+          <p class="text-[7px] uppercase tracking-widest text-emerald-200">Republic of the Philippines &middot; {{ barangay_profile.municipality }}</p>
+          <p class="text-[11px] font-extrabold uppercase tracking-wide">{{ barangay_profile.name }}</p>
+          <p class="text-[7px] font-bold uppercase tracking-widest text-amber-300">Official Barangay Resident ID</p>
+        </div>
+        <img src="{% static 'img/lapu-lapu.jpg' %}" alt="City Seal" class="h-8 w-8 rounded-full object-cover ring-1 ring-white/50">
+      </div>
+
+      <!-- Body -->
+      <div class="flex-1 px-3 py-2 flex items-center gap-3">
+        <img src="{% if resident.photo %}{{ resident.photo.url }}{% else %}{% static 'img/default_user_img.jpg' %}{% endif %}" alt="{{ resident.full_name }}" class="h-[1.05in] w-[0.9in] rounded-md object-cover border-2 border-brand-700 shrink-0">
+        <div class="min-w-0 space-y-0.5 text-[9px] leading-tight">
+          <p class="font-mono text-[8px] font-bold text-brand-700">{{ resident_id_code }}</p>
+          <p class="text-[11px] font-extrabold uppercase text-slate-900 truncate">{{ resident.full_name }}</p>
+          <p class="text-slate-600 truncate">{{ resident.full_address }}</p>
+          <div class="grid grid-cols-2 gap-x-2 pt-1 text-[8px]">
+            <p><span class="text-slate-400">DOB:</span> <strong>{{ resident.date_of_birth|date:"M d, Y" }}</strong></p>
+            <p><span class="text-slate-400">SEX:</span> <strong>{{ resident.sex }}</strong></p>
+            <p><span class="text-slate-400">CIVIL:</span> <strong>{{ resident.civil_status }}</strong></p>
+            <p><span class="text-slate-400">ZONE:</span> <strong>{{ resident.zone.name|truncatechars:12 }}</strong></p>
+          </div>
+          <div class="flex gap-1 pt-1">
+            {% if resident.is_voter %}<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[7px] font-bold">VOTER</span>{% endif %}
+            {% if resident.is_senior %}<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[7px] font-bold">SENIOR</span>{% endif %}
+            {% if resident.is_pwd %}<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[7px] font-bold">PWD</span>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-brand-800 text-white text-[7px] px-3 py-1 flex justify-between font-medium">
+        <span>Issued: {% now "M d, Y" %}</span>
+        <span>Non-Transferable</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- BACK OF ID CARD -->
+  <div class="w-[3.45in] h-[2.18in] rounded-xl border-2 border-dashed border-slate-400 p-1 bg-white">
+    <div class="w-full h-full rounded-lg overflow-hidden border border-slate-700 p-3 flex flex-col justify-between bg-white text-[8.5px]">
+      <div class="flex items-start justify-between gap-2">
+        <div class="space-y-1 flex-1">
+          <p class="text-[8px] font-extrabold uppercase tracking-wider text-brand-800">In Case of Emergency</p>
+          <p><span class="text-slate-400">Contact Person:</span> <strong class="text-slate-900">{{ resident.guardian_name|default:resident.mother_name|default:"Barangay Hall" }}</strong></p>
+          <p><span class="text-slate-400">Contact No.:</span> <strong class="text-slate-900">{{ resident.guardian_contact|default:resident.contact_number|default:barangay_profile.cellphone }}</strong></p>
+          {% if resident.precinct_number %}<p><span class="text-slate-400">Precinct #:</span> <strong class="text-slate-900">{{ resident.precinct_number }}</strong></p>{% endif %}
+          <p class="text-[7.5px] text-slate-500 pt-1 leading-snug">
+            This certifies that the bearer is a registered resident of {{ barangay_profile.name }}, {{ barangay_profile.municipality }}. If found, please return to the Barangay Hall.
+          </p>
+        </div>
+        <img src="{{ qr_data_uri }}" alt="ID QR" class="h-[0.95in] w-[0.95in] border border-slate-300 p-0.5 shrink-0">
+      </div>
+
+      <div class="border-t border-slate-200 pt-2 flex items-end justify-between text-[8px]">
+        <div class="text-center w-28">
+          <div class="border-b border-slate-700 h-4"></div>
+          <p class="text-[7px] text-slate-500 mt-0.5">Bearer's Signature</p>
+        </div>
+        <div class="text-center">
+          <p class="font-extrabold uppercase text-slate-900 border-b border-slate-700 px-2 pb-0.5">
+            {% if signatories.captain %}HON. {{ signatories.captain.resident.full_name|upper }}{% else %}PUNONG BARANGAY{% endif %}
+          </p>
+          <p class="text-[7px] text-slate-500 mt-0.5">Punong Barangay</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

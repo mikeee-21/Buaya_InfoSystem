@@ -1,0 +1,31 @@
+{% extends "base_admin.html" %}
+{% block title %}Edit Barangay Profile{% endblock %}
+{% block page_heading %}Edit Barangay Buaya Profile{% endblock %}
+{% block content %}
+<div class="max-w-4xl bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+  <form method="post" enctype="multipart/form-data" class="space-y-5">
+    {% csrf_token %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% for field in form %}
+      <div class="{% if field.name in 'mission,vision,logo,map_embed_url' %}sm:col-span-2{% endif %}">
+        <label for="{{ field.id_for_label }}" class="block text-sm font-semibold text-slate-700 mb-1">
+          {{ field.label }}{% if field.field.required %} <span class="text-rose-500">*</span>{% endif %}
+        </label>
+        {{ field }}
+        {% if field.errors %}<p class="text-xs text-rose-600 mt-1">{{ field.errors.0 }}</p>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="pt-4 border-t border-slate-200 flex justify-end">
+      <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold cursor-pointer">
+        Save Barangay Profile
+      </button>
+    </div>
+  </form>
+</div>
+<script>
+  document.querySelectorAll('form input, form select, form textarea').forEach(el => {
+    if (el.type !== 'checkbox') el.classList.add('w-full', 'rounded-xl', 'border', 'border-slate-300', 'px-3.5', 'py-2', 'text-sm', 'bg-white');
+  });
+</script>
+{% endblock %}

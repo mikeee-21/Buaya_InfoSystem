@@ -1,0 +1,38 @@
+{% extends "base_admin.html" %}
+{% load static %}
+{% block title %}Barangay Profile{% endblock %}
+{% block page_heading %}Barangay Buaya Profile{% endblock %}
+{% block content %}
+<div class="max-w-4xl space-y-6">
+  <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
+    <div class="flex items-center gap-4">
+      <img src="{% if barangay_profile and barangay_profile.logo %}{{ barangay_profile.logo.url }}{% else %}{% static 'img/logo.jpg' %}{% endif %}" alt="Logo" class="h-16 w-16 rounded-full object-cover border border-slate-200">
+      <div>
+        <h2 class="text-xl font-bold text-slate-900">{{ barangay_profile.name }}</h2>
+        <p class="text-sm text-slate-600">{{ barangay_profile.full_address }}</p>
+      </div>
+    </div>
+    {% if user.is_super_admin %}
+      <a href="{% url 'core:superadmin_barangay_profile_edit' %}" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Edit Profile</a>
+    {% endif %}
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+      <h3 class="text-sm font-bold text-brand-700 uppercase tracking-wider mb-2">Mission</h3>
+      <p class="text-sm text-slate-600 leading-relaxed">{{ barangay_profile.mission }}</p>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+      <h3 class="text-sm font-bold text-brand-700 uppercase tracking-wider mb-2">Vision</h3>
+      <p class="text-sm text-slate-600 leading-relaxed">{{ barangay_profile.vision }}</p>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+    <div><span class="text-slate-400 text-xs uppercase font-semibold block">Office Hours</span><span class="font-medium text-slate-800">{{ barangay_profile.office_hours_display }}</span></div>
+    <div><span class="text-slate-400 text-xs uppercase font-semibold block">Email</span><span class="font-medium text-slate-800">{{ barangay_profile.email }}</span></div>
+    <div><span class="text-slate-400 text-xs uppercase font-semibold block">Cellphone</span><span class="font-medium text-slate-800">{{ barangay_profile.cellphone }}</span></div>
+    <div><span class="text-slate-400 text-xs uppercase font-semibold block">Telephone</span><span class="font-medium text-slate-800">{{ barangay_profile.telephone|default:"—" }}</span></div>
+  </div>
+</div>
+{% endblock %}

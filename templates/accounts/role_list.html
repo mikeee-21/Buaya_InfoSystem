@@ -1,0 +1,44 @@
+{% extends "base_admin.html" %}
+{% block title %}Roles & Permissions{% endblock %}
+{% block page_heading %}Roles &amp; Permissions{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+  <div class="flex items-center justify-between">
+    <p class="text-sm text-slate-600">Flexible RBAC: multiple staff accounts can share any role, and permissions are enforced server-side on every view.</p>
+    <a href="{% url 'accounts:role_create' %}" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">+ Create Role</a>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+    {% for role in roles %}
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-bold text-slate-900">{{ role.name }}</h2>
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">{{ role.users.count }} user(s)</span>
+        </div>
+        {% if role.description %}<p class="text-xs text-slate-500 mt-1">{{ role.description }}</p>{% endif %}
+
+        <div class="mt-4 flex flex-wrap gap-1.5">
+          {% if role.is_superadmin %}
+            <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">Full Super Admin Access</span>
+          {% else %}
+            {% for perm in role.permissions.all %}
+              <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-brand-50 text-brand-700">{{ perm.name }}</span>
+            {% empty %}
+              <span class="text-xs text-slate-400 italic">No permissions assigned yet</span>
+            {% endfor %}
+          {% endif %}
+        </div>
+      </div>
+
+      {% if not role.is_superadmin %}
+      <div class="mt-5 pt-3 border-t border-slate-100 text-right">
+        <a href="{% url 'accounts:role_edit' role.pk %}" class="text-xs font-semibold text-brand-600 hover:underline">Edit Role Permissions &rarr;</a>
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

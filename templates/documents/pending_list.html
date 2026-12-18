@@ -1,0 +1,152 @@
+{% extends "base_admin.html" %}
+{% block title %}Pending Document Requests{% endblock %}
+{% block page_heading %}Pending Document Requests Queue{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Queue Triage Summary Strip -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="bg-white rounded-2xl border border-amber-200 p-4 shadow-xs">
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-xs font-bold uppercase tracking-wider text-amber-700">Awaiting Review</p>
+        <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </span>
+      </div>
+      <p class="text-3xl font-extrabold text-slate-900 mt-2">{{ pending_stats.total }}</p>
+      <p class="text-[11px] text-slate-500 mt-0.5">Active requests in queue</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-xs">
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">Verified Residents</p>
+        <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </span>
+      </div>
+      <p class="text-3xl font-extrabold text-emerald-700 mt-2">{{ pending_stats.verified }}</p>
+      <p class="text-[11px] text-slate-500 mt-0.5">{{ pending_stats.unmatched }} walk-in / unmatched</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-rose-200 p-4 shadow-xs">
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-xs font-bold uppercase tracking-wider text-rose-700">Blotter Alerts</p>
+        <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </span>
+      </div>
+      <p class="text-3xl font-extrabold text-rose-600 mt-2">{{ pending_stats.flagged_blotter }}</p>
+      <p class="text-[11px] text-rose-600/80 mt-0.5">Open blotter record on page</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-sky-200 p-4 shadow-xs">
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-xs font-bold uppercase tracking-wider text-sky-700">Indigent Households</p>
+        <span class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        </span>
+      </div>
+      <p class="text-3xl font-extrabold text-sky-700 mt-2">{{ pending_stats.indigent }}</p>
+      <p class="text-[11px] text-slate-500 mt-0.5">Eligible for indigency waiver</p>
+    </div>
+  </div>
+
+  <!-- Quick Navigation Bar -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <p class="text-sm text-slate-600">
+      Automatic <span class="font-semibold text-slate-800">Blotter</span> &amp; <span class="font-semibold text-slate-800">Household Indigency</span> pre-screening flags appear inline below.
+    </p>
+    <div class="flex items-center gap-2">
+      <a href="{% url 'documents:admin_hub' %}" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">All Requests Hub</a>
+      <a href="{% url 'documents:approved_list' %}" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">Approved &amp; Print</a>
+    </div>
+  </div>
+
+  <!-- Pending Queue Table -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 border-b border-slate-200">
+          <tr>
+            <th class="px-4 py-3">Tracking / Applicant</th>
+            <th class="px-4 py-3">Certificate Type</th>
+            <th class="px-4 py-3">Registry &amp; Screening</th>
+            <th class="px-4 py-3">Purpose</th>
+            <th class="px-4 py-3 text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for req in requests %}
+          <tr class="hover:bg-slate-50/80 transition border-l-4
+            {% if req.open_blotter_count %}border-l-rose-500 bg-rose-50/20
+            {% elif req.is_indigent_hh %}border-l-emerald-500
+            {% else %}border-l-amber-300{% endif %}">
+            <td class="px-4 py-3.5">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md">{{ req.tracking_code }}</span>
+                <span class="text-[11px] text-slate-400">{{ req.created_at|date:"M d, h:i A" }}</span>
+              </div>
+              <p class="font-semibold text-slate-900 mt-1">{{ req.full_name }}</p>
+              <p class="text-xs text-slate-500 mt-0.5">{{ req.contact_number }}{% if req.resident and req.resident.zone %} &middot; {{ req.resident.zone.name }}{% endif %}</p>
+            </td>
+            <td class="px-4 py-3.5 align-top">
+              <p class="font-semibold text-slate-800">{{ req.certificate_type.name }}</p>
+              <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-semibold {% if req.certificate_type.fee > 0 %}bg-slate-100 text-slate-700{% else %}bg-emerald-50 text-emerald-700{% endif %}">
+                {% if req.certificate_type.fee > 0 %}Fee: &#8369;{{ req.certificate_type.fee|floatformat:2 }}{% else %}No Fee{% endif %}
+              </span>
+            </td>
+            <td class="px-4 py-3.5 align-top">
+              <div class="flex flex-col items-start gap-1.5">
+                {% if req.resident %}
+                <a href="{% url 'residents:detail' req.resident.pk %}" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                  Verified Resident #{{ req.resident.pk }}
+                </a>
+                {% else %}
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800">
+                  Unmatched / Walk-in
+                </span>
+                {% endif %}
+
+                {% if req.open_blotter_count %}
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                  <svg class="w-3.5 h-3.5 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                  {{ req.open_blotter_count }} Open Blotter Case{{ req.open_blotter_count|pluralize }}
+                </span>
+                {% endif %}
+
+                {% if req.is_indigent_hh %}
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200/80">
+                  Indigent Household ({{ req.resident.household.household_number }})
+                </span>
+                {% endif %}
+              </div>
+            </td>
+            <td class="px-4 py-3.5 align-top text-xs text-slate-600 max-w-xs">
+              <p>{{ req.purpose|truncatechars:95 }}</p>
+              {% if req.business_name %}
+              <p class="mt-1 font-semibold text-slate-700">Business: {{ req.business_name }}</p>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3.5 align-top text-right whitespace-nowrap">
+              <a href="{% url 'documents:review' req.pk %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl {% if req.open_blotter_count %}bg-rose-600 hover:bg-rose-700{% else %}bg-brand-600 hover:bg-brand-700{% endif %} text-white text-xs font-semibold shadow-xs transition">
+                Review &amp; Decide
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="px-5 py-12 text-center text-slate-500">
+              <p class="font-semibold text-slate-700">All caught up! No pending requests.</p>
+              <p class="text-xs text-slate-500 mt-1">New online resident certificate submissions will appear here automatically.</p>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

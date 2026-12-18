@@ -1,0 +1,137 @@
+{% extends "base_admin.html" %}
+{% block title %}Review Request {{ doc_request.tracking_code }}{% endblock %}
+{% block page_heading %}Review Request — {{ doc_request.tracking_code }}{% endblock %}
+{% block content %}
+{% if open_blotters %}
+<div class="mb-6 rounded-2xl border-2 border-rose-300 bg-rose-50 p-5 shadow-xs space-y-2">
+  <div class="flex items-center gap-2 text-rose-800 font-extrabold text-sm uppercase tracking-wide">
+    <span>&#9888; Clearance Screening Alert — Open Blotter Record Found</span>
+  </div>
+  <p class="text-xs text-rose-700">
+    This applicant matches <strong>{{ open_blotters|length }}</strong> open Katarungang Pambarangay blotter case(s) as respondent.
+    Verify resolution before issuing a Barangay Clearance stating "no derogatory record".
+  </p>
+  <ul class="space-y-1.5 pt-1 text-xs">
+    {% for bc in open_blotters %}
+    <li class="flex items-center justify-between gap-2 bg-white/80 rounded-xl px-3 py-2 border border-rose-200">
+      <span><strong class="font-mono text-rose-800">{{ bc.case_number }}</strong> &middot; {{ bc.get_incident_type_display }} ({{ bc.get_status_display }}) — {{ bc.incident_date|date:"M d, Y" }}</span>
+      {% if user.is_super_admin or 'blotter.manage' in user_perm_codes %}
+        <a href="{% url 'blotter:detail' bc.pk %}" target="_blank" class="font-bold text-rose-700 hover:underline shrink-0">Inspect Case &rarr;</a>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% if doc_request.certificate_type.template_kind == 'indigency' %}
+  {% if doc_request.resident and doc_request.resident.household %}
+    {% if doc_request.resident.household.income_bracket == 'indigent' %}
+    <div class="mb-6 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <p class="text-sm font-extrabold uppercase tracking-wide text-emerald-800">&#10003; Indigency Eligibility Verified via Household Registry</p>
+        <p class="text-xs text-emerald-700 mt-1">
+          Applicant belongs to Household <strong class="font-mono">{{ doc_request.resident.household.household_number }}</strong>
+          ({{ doc_request.resident.household.zone.name }} &middot; {{ doc_request.resident.household.members.count }} member(s)),
+          classified as <strong>{{ doc_request.resident.household.get_income_bracket_display }}</strong>.
+        </p>
+      </div>
+      <a href="{% url 'residents:household_detail' doc_request.resident.household.pk %}" target="_blank" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shrink-0">View Household &rarr;</a>
+    </div>
+    {% else %}
+    <div class="mb-6 rounded-2xl border-2 border-amber-300 bg-amber-50 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <p class="text-sm font-extrabold uppercase tracking-wide text-amber-800">&#9888; Indigency Income Bracket Check</p>
+        <p class="text-xs text-amber-800 mt-1">
+          Applicant's household (<strong class="font-mono">{{ doc_request.resident.household.household_number }}</strong>) is classified as
+          <strong>{{ doc_request.resident.household.get_income_bracket_display }}</strong> (not Indigent). Please verify eligibility before approval.
+        </p>
+      </div>
+      <a href="{% url 'residents:household_detail' doc_request.resident.household.pk %}" target="_blank" class="px-3.5 py-2 rounded-xl bg-amber-700 text-white text-xs font-semibold shrink-0">Inspect Household &rarr;</a>
+    </div>
+    {% endif %}
+  {% else %}
+    <div class="mb-6 rounded-2xl border border-slate-300 bg-slate-50 p-4 text-xs text-slate-700">
+      <strong>Indigency Check:</strong> No household record is currently linked to this applicant. Verify residency/income manually or assign them to a household in <a href="{% url 'residents:household_list' %}" class="font-semibold text-brand-700 underline">Households</a>.
+    </div>
+  {% endif %}
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-3 text-sm">
+    <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-2">Applicant &amp; Request Details</h2>
+    <p><span class="text-slate-500">Certificate:</span> <strong class="text-slate-900">{{ doc_request.certificate_type.name }}</strong></p>
+    <p><span class="text-slate-500">Full Name:</span> <strong class="text-slate-900">{{ doc_request.full_name }}</strong></p>
+    <p><span class="text-slate-500">Resident Registry:</span>
+      {% if doc_request.resident %}
+        <a href="{% url 'residents:detail' doc_request.resident.pk %}" class="font-semibold text-emerald-700 underline">Matched: {{ doc_request.resident.full_name }} ({{ doc_request.resident.zone.name }})</a>
+      {% else %}
+        <span class="font-semibold text-amber-700">Not matched in resident registry</span>
+      {% endif %}
+    </p>
+    {% if doc_request.resident and doc_request.resident.household %}
+    <p><span class="text-slate-500">Household / Income:</span>
+      <a href="{% url 'residents:household_detail' doc_request.resident.household.pk %}" class="font-semibold text-brand-700 underline">
+        {{ doc_request.resident.household.household_number }} — {{ doc_request.resident.household.get_income_bracket_display }}
+      </a>
+    </p>
+    {% endif %}
+    <p><span class="text-slate-500">Date of Birth / Age:</span> <strong>{{ doc_request.date_of_birth|date:"F d, Y"|default:"—" }}{% if doc_request.age %} ({{ doc_request.age }} yrs){% endif %}</strong></p>
+    <p><span class="text-slate-500">Civil Status:</span> <strong>{{ doc_request.civil_status|default:"—" }}</strong></p>
+    <p><span class="text-slate-500">Years Resident:</span> <strong>{{ doc_request.years_resident|default:"—" }}</strong></p>
+    <p><span class="text-slate-500">Contact / Email:</span> <strong>{{ doc_request.contact_number }}{% if doc_request.email %} &middot; {{ doc_request.email }}{% endif %}</strong></p>
+    {% if doc_request.business_name %}<p><span class="text-slate-500">Business Name:</span> <strong>{{ doc_request.business_name }}</strong></p>{% endif %}
+    <div class="pt-2 border-t border-slate-100">
+      <p class="text-xs font-bold uppercase text-slate-400">Purpose</p>
+      <p class="mt-1 text-slate-800">{{ doc_request.purpose }}</p>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+    <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-2 mb-4">Staff Decision</h2>
+    <form method="post" class="space-y-4">
+      {% csrf_token %}
+      <div>
+        <label class="block text-sm font-semibold text-slate-700 mb-2">Decision <span class="text-rose-500">*</span></label>
+        <div class="flex gap-4">
+          {% for radio in form.decision %}
+          <label class="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 cursor-pointer text-sm font-semibold">
+            {{ radio.tag }} <span>{{ radio.choice_label }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        {% if form.decision.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.decision.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="id_date_issued" class="block text-xs font-semibold text-slate-700 mb-1">Date Issued (for Approval)</label>
+          {{ form.date_issued }}
+          {% if form.date_issued.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.date_issued.errors.0 }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="id_date_expiration" class="block text-xs font-semibold text-slate-700 mb-1">Valid Until (Expiration)</label>
+          {{ form.date_expiration }}
+          {% if form.date_expiration.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.date_expiration.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+
+      <div>
+        <label for="id_admin_message" class="block text-xs font-semibold text-slate-700 mb-1">Staff Note / Pickup Instructions / Rejection Reason</label>
+        {{ form.admin_message }}
+        {% if form.admin_message.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.admin_message.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+        <a href="{% url 'documents:pending_list' %}" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Back</a>
+        <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold cursor-pointer">Save Decision</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('form input[type="date"], form textarea').forEach(el => {
+    el.classList.add('w-full', 'rounded-xl', 'border', 'border-slate-300', 'px-3', 'py-2', 'text-sm');
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% if messages %}
+<div class="space-y-2 mb-5">
+  {% for message in messages %}
+  <div x-data="{ show: true }" x-show="show" class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-sm font-medium shadow-xs
+    {% if 'error' in message.tags %}bg-rose-50 border-rose-200 text-rose-800
+    {% elif 'warning' in message.tags %}bg-amber-50 border-amber-200 text-amber-800
+    {% elif 'success' in message.tags %}bg-emerald-50 border-emerald-200 text-emerald-800
+    {% else %}bg-sky-50 border-sky-200 text-sky-800{% endif %}">
+    <span>{{ message }}</span>
+    <button @click="show = false" type="button" class="text-current opacity-60 hover:opacity-100 cursor-pointer">&times;</button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

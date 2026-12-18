@@ -1,0 +1,218 @@
+{% extends "base_admin.html" %}
+{% block title %}Document Services Hub{% endblock %}
+{% block page_heading %}Certificates &amp; Document Request Hub{% endblock %}
+
+{% block content %}
+<div class="space-y-6" x-data="{ showAddCert: {% if show_add_cert_form %}true{% else %}false{% endif %} }">
+  <!-- KPI Strip -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <a href="{% url 'documents:pending_list' %}" class="group bg-white rounded-2xl border border-amber-200 hover:border-amber-300 p-4 shadow-xs hover:shadow-sm transition">
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-xs font-bold uppercase tracking-wider text-amber-700">Pending Review</p>
+        <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </span>
+      </div>
+      <p class="text-3xl font-extrabold text-slate-900 mt-2">{{ counts.pending }}</p>
+      <p class="text-[11px] text-amber-700/80 mt-0.5 group-hover:underline">Open review queue &rarr;</p>
+    </a>
+
+    <a href="{% url 'documents:approved_list' %}" class="group bg-white rounded-2xl border border-emerald-200 hover:border-emerald-300 p-4 shadow-xs hover:shadow-sm transition">
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">Approved</p>
+        <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </span>
+      </div>
+      <p class="text-3xl font-extrabold text-slate-900 mt-2">{{ counts.approved }}</p>
+      <p class="text-[11px] text-emerald-700/80 mt-0.5 group-hover:underline">Ready to print &amp; release &rarr;</p>
+    </a>
+
+    <a href="{% url 'documents:claimed_tracker' %}?tab=claimed" class="group bg-white rounded-2xl border border-sky-200 hover:border-sky-300 p-4 shadow-xs hover:shadow-sm transition">
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-xs font-bold uppercase tracking-wider text-sky-700">Claimed</p>
+        <span class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        </span>
+      </div>
+      <p class="text-3xl font-extrabold text-slate-900 mt-2">{{ counts.claimed }}</p>
+      <p class="text-[11px] text-slate-500 mt-0.5">Released with receipt log</p>
+    </a>
+
+    <a href="{% url 'documents:claimed_tracker' %}?tab=rejected" class="group bg-white rounded-2xl border border-rose-200 hover:border-rose-300 p-4 shadow-xs hover:shadow-sm transition">
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-xs font-bold uppercase tracking-wider text-rose-700">Rejected</p>
+        <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </span>
+      </div>
+      <p class="text-3xl font-extrabold text-slate-900 mt-2">{{ counts.rejected }}</p>
+      <p class="text-[11px] text-slate-500 mt-0.5">Declined / returned</p>
+    </a>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+    <!-- Left Column: Active Certificate Types First + Collapsible Add Form -->
+    <div class="space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600">Active Certificate Types</h2>
+            <p class="text-[11px] text-slate-500">{{ cert_types|length }} configured template(s)</p>
+          </div>
+          <button type="button" @click="showAddCert = !showAddCert"
+                  class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-xs cursor-pointer transition">
+            <span x-text="showAddCert ? 'Close' : '+ New Type'"></span>
+          </button>
+        </div>
+
+        <!-- Collapsible Add Certificate Form -->
+        <div x-show="showAddCert" x-cloak class="p-5 bg-emerald-50/40 border-b border-slate-200">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Configure New Certificate Type</h3>
+          <form method="post" class="space-y-3">
+            {% csrf_token %}
+            {% for field in cert_form %}
+            <div>
+              <label for="{{ field.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<p class="text-xs text-rose-600 mt-1">{{ field.errors.0 }}</p>{% endif %}
+            </div>
+            {% endfor %}
+            <div class="flex items-center gap-2 pt-1">
+              <button type="submit" class="flex-1 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold cursor-pointer">Save Certificate Type</button>
+              <button type="button" @click="showAddCert = false" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Certificate Types List -->
+        <ul class="divide-y divide-slate-100 text-sm">
+          {% for ct in cert_types %}
+          <li class="px-5 py-3.5 hover:bg-slate-50/70 transition">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-semibold text-slate-900 truncate">{{ ct.name }}</p>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {% if ct.fee > 0 %}bg-slate-100 text-slate-700{% else %}bg-emerald-50 text-emerald-700{% endif %}">
+                    {% if ct.fee > 0 %}&#8369;{{ ct.fee|floatformat:2 }}{% else %}Free{% endif %}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-50 text-sky-700">
+                    {{ ct.request_count }} req{{ ct.request_count|pluralize }}
+                  </span>
+                  <span class="text-[11px] text-slate-400">Valid {{ ct.default_validity_days }}d</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <a href="{% url 'documents:cert_edit' ct.pk %}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">Edit</a>
+                <form method="post" action="{% url 'documents:cert_delete' ct.pk %}" onsubmit="return confirm('Archive {{ ct.name|escapejs }}?');">
+                  {% csrf_token %}
+                  <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 cursor-pointer">Archive</button>
+                </form>
+              </div>
+            </div>
+          </li>
+          {% empty %}
+          <li class="px-5 py-8 text-center text-slate-500">No certificate types configured yet. Click "+ New Type" to add one.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <!-- Right Column: Master Requests Table -->
+    <div class="lg:col-span-2 space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-wrap items-center gap-2">
+        <form method="get" class="flex flex-wrap items-center gap-2 flex-1">
+          <input type="text" name="q" value="{{ q }}" placeholder="Search tracking code, applicant, purpose..." class="rounded-xl border border-slate-300 px-3.5 py-2 text-sm flex-1 min-w-48 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none">
+          <select name="status" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+            <option value="">All Statuses</option>
+            <option value="pending" {% if selected_status == 'pending' %}selected{% endif %}>Pending</option>
+            <option value="approved" {% if selected_status == 'approved' %}selected{% endif %}>Approved</option>
+            <option value="rejected" {% if selected_status == 'rejected' %}selected{% endif %}>Rejected</option>
+          </select>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold cursor-pointer">Filter</button>
+          {% if q or selected_status %}
+          <a href="{% url 'documents:admin_hub' %}" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Reset</a>
+          {% endif %}
+        </form>
+        <a href="{% url 'documents:export_csv' %}?status={{ selected_status }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">
+          <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Export CSV
+        </a>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50/70 border-b border-slate-200 flex items-center justify-between">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Recent Document Requests</p>
+          <p class="text-xs text-slate-500">Showing {{ requests|length }} of {{ counts.total }} total</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3">Tracking / Applicant</th>
+                <th class="px-4 py-3">Document &amp; Purpose</th>
+                <th class="px-4 py-3">Status &amp; Receipt</th>
+                <th class="px-4 py-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              {% for req in requests %}
+              <tr class="hover:bg-slate-50/80 transition">
+                <td class="px-4 py-3.5">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-mono text-xs font-bold text-brand-700">{{ req.tracking_code }}</span>
+                    {% if req.resident %}
+                    <span title="Matched to Resident #{{ req.resident.pk }}" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    {% endif %}
+                  </div>
+                  <p class="font-semibold text-slate-900 mt-0.5">{{ req.full_name }}</p>
+                  <p class="text-xs text-slate-500">{{ req.created_at|date:"M d, Y h:i A" }}</p>
+                </td>
+                <td class="px-4 py-3.5">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <p class="font-semibold text-slate-800">{{ req.certificate_type.name }}</p>
+                    <span class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                      {% if req.certificate_type.fee > 0 %}&#8369;{{ req.certificate_type.fee|floatformat:0 }}{% else %}Free{% endif %}
+                    </span>
+                  </div>
+                  <p class="text-xs text-slate-500 truncate max-w-xs mt-0.5">{{ req.purpose }}</p>
+                </td>
+                <td class="px-4 py-3.5">
+                  <div class="flex flex-wrap items-center gap-1">
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold
+                      {% if req.status == 'approved' %}bg-emerald-50 text-emerald-700
+                      {% elif req.status == 'rejected' %}bg-rose-50 text-rose-700
+                      {% else %}bg-amber-50 text-amber-800{% endif %}">
+                      {{ req.get_status_display }}
+                    </span>
+                    {% if req.claim_status == 'claimed' %}
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700">Claimed</span>
+                    {% endif %}
+                  </div>
+                  {% if req.or_number %}
+                  <p class="font-mono text-[11px] text-slate-500 mt-1">OR #{{ req.or_number }}</p>
+                  {% endif %}
+                </td>
+                <td class="px-4 py-3.5 text-right whitespace-nowrap space-x-1">
+                  <a href="{% url 'documents:review' req.pk %}" class="inline-block px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">Review</a>
+                  {% if req.status == 'approved' %}
+                  <a href="{% url 'documents:print_certificate' req.pk %}" target="_blank" class="inline-block px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">Print</a>
+                  {% endif %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="4" class="px-5 py-12 text-center text-slate-500">No document requests found matching your filter.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('form input, form select, form textarea').forEach(el => {
+    if (!el.classList.contains('rounded-xl')) el.classList.add('w-full', 'rounded-xl', 'border', 'border-slate-300', 'px-3', 'py-2', 'text-sm', 'bg-white');
+  });
+</script>
+{% endblock %}

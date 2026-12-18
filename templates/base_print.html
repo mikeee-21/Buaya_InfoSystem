@@ -1,0 +1,30 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{% block title %}Printable Document{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/output.css' %}">
+  <style>
+    @page { size: letter; margin: 0.5in; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-slate-200 text-slate-900 font-sans">
+  <div class="no-print sticky top-0 z-20 bg-slate-900 text-white px-6 py-3 flex items-center justify-between shadow">
+    <span class="text-sm font-semibold">{% block toolbar_title %}Print Preview{% endblock %}</span>
+    <div class="flex items-center gap-3">
+      {% block toolbar_extra_actions %}{% endblock %}
+      <button onclick="window.print()" class="px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-sm font-semibold cursor-pointer">Print / Save as PDF</button>
+      <button onclick="window.close()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-sm cursor-pointer">Close</button>
+    </div>
+  </div>
+  <div class="max-w-[8.5in] mx-auto my-6 print:my-0 bg-white shadow-lg print:shadow-none p-10 print:p-0">
+    {% block content %}{% endblock %}
+  </div>
+</body>
+</html>

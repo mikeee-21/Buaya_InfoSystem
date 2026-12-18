@@ -1,0 +1,54 @@
+{% extends "base_admin.html" %}
+{% block title %}Activity & Audit Logs{% endblock %}
+{% block page_heading %}{% if page_scope == 'superadmin' %}System Audit Trail{% else %}Activity Logs{% endif %}{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+  <form method="get" class="flex flex-wrap items-center gap-2">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search description, actor, table..."
+      class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm w-64">
+    <select name="action" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+      <option value="">All Actions</option>
+      {% for val, label in action_choices %}
+        <option value="{{ val }}" {% if selected_action == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold cursor-pointer">Filter</button>
+    {% if q or selected_action %}
+      <a href="{{ request.path }}" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-600">Reset</a>
+    {% endif %}
+  </form>
+
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+          <tr>
+            <th class="px-5 py-3">Timestamp</th>
+            <th class="px-5 py-3">Action</th>
+            <th class="px-5 py-3">Actor</th>
+            <th class="px-5 py-3">Target</th>
+            <th class="px-5 py-3">Description</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for log in logs %}
+          <tr class="hover:bg-slate-50/70">
+            <td class="px-5 py-3 text-xs text-slate-500 whitespace-nowrap">{{ log.created_at|date:"M d, Y h:i A" }}</td>
+            <td class="px-5 py-3">
+              <span class="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-700">{{ log.action_type }}</span>
+            </td>
+            <td class="px-5 py-3 font-medium text-slate-900">{{ log.actor.full_name|default:"System" }}</td>
+            <td class="px-5 py-3 text-xs text-slate-500 font-mono">{{ log.target_table }}{% if log.reference_id %}#{{ log.reference_id }}{% endif %}</td>
+            <td class="px-5 py-3 text-slate-700">{{ log.description }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="px-5 py-10 text-center text-slate-500">No audit logs found matching your filter.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

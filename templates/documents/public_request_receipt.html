@@ -1,0 +1,37 @@
+{% extends "base_public.html" %}
+{% block title %}Request Submitted — {{ doc_request.tracking_code }}{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-14">
+  <div class="bg-white rounded-2xl border border-emerald-200 p-8 shadow-sm text-center space-y-5">
+    <div class="h-14 w-14 mx-auto rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl font-bold">&#10003;</div>
+    <h1 class="text-2xl font-extrabold text-slate-900">Document Request Submitted!</h1>
+    <p class="text-sm text-slate-600">Save your tracking code below to check approval status and present it when claiming your document.</p>
+
+    <div class="inline-block px-6 py-3 rounded-2xl bg-brand-50 border border-brand-200">
+      <p class="text-xs uppercase font-bold tracking-wider text-brand-700">Your Tracking Code</p>
+      <p class="text-2xl font-mono font-extrabold text-brand-900 mt-1">{{ doc_request.tracking_code }}</p>
+    </div>
+
+    <div class="text-left bg-slate-50 rounded-xl p-5 border border-slate-200 space-y-2 text-sm">
+      <p><span class="text-slate-500">Document:</span> <strong class="text-slate-900">{{ doc_request.certificate_type.name }}</strong></p>
+      <p><span class="text-slate-500">Applicant:</span> <strong class="text-slate-900">{{ doc_request.full_name }}</strong></p>
+      <p><span class="text-slate-500">Processing Fee:</span> <strong class="text-slate-900">{% if doc_request.certificate_type.fee > 0 %}&#8369;{{ doc_request.certificate_type.fee }}{% else %}Free{% endif %}</strong></p>
+      {% if doc_request.certificate_type.requirements_list %}
+      <div class="pt-2 border-t border-slate-200">
+        <p class="font-semibold text-slate-800 mb-1">Please bring upon pickup:</p>
+        <ul class="list-disc list-inside text-slate-600 space-y-0.5">
+          {% for req_item in doc_request.certificate_type.requirements_list %}
+            <li>{{ req_item }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="flex flex-wrap justify-center gap-3 pt-2">
+      <a href="{% url 'documents:public_track' %}?code={{ doc_request.tracking_code }}" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Track This Request</a>
+      <a href="{% url 'core:home' %}" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">Back to Home</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

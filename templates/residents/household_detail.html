@@ -1,0 +1,93 @@
+{% extends "base_admin.html" %}
+{% block title %}Household {{ household.household_number }}{% endblock %}
+{% block page_heading %}Household {{ household.household_number }}{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl space-y-6">
+  <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <span class="px-2.5 py-1 rounded-full text-xs font-bold {% if household.income_bracket == 'indigent' %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-brand-50 text-brand-700{% endif %}">
+        {{ household.get_income_bracket_display }}
+      </span>
+      <h2 class="mt-2 text-xl font-bold text-slate-900">{{ household.household_number }} — {{ household.zone.name }}</h2>
+      <p class="text-sm text-slate-600">{{ household.address }}</p>
+      <p class="text-xs text-slate-500 mt-1">Head of Household: <strong class="text-slate-900">{{ household.household_head.full_name|default:"Unassigned" }}</strong></p>
+      {% if household.notes %}<p class="text-xs text-slate-500 mt-1 italic">{{ household.notes }}</p>{% endif %}
+    </div>
+    <div class="flex gap-2">
+      {% if user.is_super_admin or 'residents.manage' in user_perm_codes %}
+        <a href="{% url 'residents:household_edit' household.pk %}" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Edit Household</a>
+      {% endif %}
+      <a href="{% url 'residents:household_list' %}" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Back</a>
+    </div>
+  </div>
+
+  {% if user.is_super_admin or 'residents.manage' in user_perm_codes %}
+  <!-- Quick Add Family Member Bar -->
+  <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+    <h3 class="text-sm font-bold text-slate-900 mb-3">Add Resident to This Household</h3>
+    <form method="post" action="{% url 'residents:household_add_member' household.pk %}" class="flex flex-col sm:flex-row gap-2.5">
+      {% csrf_token %}
+      <select name="resident_id" required class="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm">
+        <option value="">Select an active resident...</option>
+        {% for r in available_residents %}
+          <option value="{{ r.pk }}">{{ r.full_name }} ({{ r.zone.name }}{% if r.household %} — currently in {{ r.household.household_number }}{% endif %})</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold cursor-pointer">+ Add Member</button>
+    </form>
+  </div>
+  {% endif %}
+
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+    <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-500">
+      Household Members ({{ active_members|length }})
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="text-xs uppercase text-slate-400 border-b border-slate-100">
+          <tr>
+            <th class="px-5 py-2.5">Resident</th>
+            <th class="px-5 py-2.5">Age / Sex</th>
+            <th class="px-5 py-2.5">Classifications</th>
+            <th class="px-5 py-2.5 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for m in active_members %}
+          <tr class="hover:bg-slate-50/70">
+            <td class="px-5 py-3 font-semibold text-slate-900">
+              <a href="{% url 'residents:detail' m.pk %}" class="hover:text-brand-700">{{ m.full_name }}</a>
+              {% if household.household_head_id == m.pk %}
+                <span class="ml-1.5 px-2 py-0.5 rounded bg-brand-50 text-brand-700 text-[10px] font-bold uppercase">Head</span>
+              {% endif %}
+            </td>
+            <td class="px-5 py-3 text-slate-600">{{ m.age }} &middot; {{ m.sex }}</td>
+            <td class="px-5 py-3 text-xs text-slate-600">
+              {% if m.is_voter %}Voter{% endif %}{% if m.is_senior %} &middot; Senior{% endif %}{% if m.is_pwd %} &middot; PWD{% endif %}{% if m.is_solo_parent %} &middot; Solo Parent{% endif %}
+            </td>
+            <td class="px-5 py-3 text-right space-x-1.5 whitespace-nowrap">
+              <a href="{% url 'residents:detail' m.pk %}" class="inline-block px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700">Profile</a>
+              {% if user.is_super_admin or 'residents.manage' in user_perm_codes %}
+                {% if household.household_head_id != m.pk %}
+                <form method="post" action="{% url 'residents:household_set_head' household.pk m.pk %}" class="inline">
+                  {% csrf_token %}
+                  <button type="submit" class="px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-semibold cursor-pointer">Set as Head</button>
+                </form>
+                {% endif %}
+                <form method="post" action="{% url 'residents:household_remove_member' household.pk m.pk %}" class="inline" onsubmit="return confirm('Remove {{ m.full_name|escapejs }} from this household?');">
+                  {% csrf_token %}
+                  <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer">Remove</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="px-5 py-8 text-center text-slate-500">No residents linked to this household yet. Use the selector above to add family members.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

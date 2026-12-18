@@ -1,0 +1,102 @@
+{% extends "base_public.html" %}
+{% block title %}Announcements — {{ barangay_profile.name }}{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-12 space-y-6" x-data="{ lightboxUrl: null }">
+  <div>
+    <h1 class="text-3xl font-extrabold text-slate-900">Barangay Announcements</h1>
+    <p class="text-sm text-slate-600 mt-1">Official community notices, advisories, and public programs.</p>
+  </div>
+
+  <!-- Search + Type + Date Filters -->
+  <form method="get" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-wrap gap-2">
+    <input type="text" name="q" value="{{ filters.q|default:'' }}" placeholder="Search announcements..." class="flex-1 min-w-48 rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+    <select name="type" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+      <option value="">All Categories</option>
+      {% for t in types %}<option value="{{ t.pk }}" {% if filters.type == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>{% endfor %}
+    </select>
+    <input type="date" name="date" value="{{ filters.date|default:'' }}" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
+    <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-semibold cursor-pointer">Filter</button>
+    {% if filters.q or filters.type or filters.date %}
+      <a href="{% url 'announcements:public_list' %}" class="px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-600">Reset</a>
+    {% endif %}
+  </form>
+
+  <!-- Feed -->
+  <div class="space-y-6">
+    {% for ann in announcements %}
+    <article class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4" x-data="{ showComments: false }">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-50 text-brand-700">{{ ann.announcement_type.name }}</span>
+          <h2 class="mt-1.5 text-xl font-bold text-slate-900">{{ ann.title }}</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Posted by {{ ann.author.full_name|default:"Barangay Office" }} &middot; {{ ann.created_at|date:"F d, Y h:i A" }}</p>
+        </div>
+      </div>
+
+      <p class="text-sm text-slate-700 whitespace-pre-line leading-relaxed">{{ ann.description }}</p>
+
+      {% if ann.images.all %}
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        {% for img in ann.images.all %}
+        <button type="button" @click="lightboxUrl = '{{ img.image.url|escapejs }}'" class="overflow-hidden rounded-xl border border-slate-200 cursor-pointer">
+          <img src="{{ img.image.url }}" alt="{{ ann.title }}" class="h-40 w-full object-cover hover:scale-105 transition">
+        </button>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="pt-3 border-t border-slate-100 flex items-center gap-4 text-sm">
+        <form method="post" action="{% url 'announcements:toggle_like' ann.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition {% if ann.pk in liked_ids %}bg-rose-50 text-rose-700 border border-rose-200{% else %}bg-slate-100 text-slate-700 hover:bg-slate-200{% endif %}">
+            &#9829; Like ({{ ann.like_count }})
+          </button>
+        </form>
+        <button type="button" @click="showComments = !showComments" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
+          Comments ({{ ann.comment_count }})
+        </button>
+      </div>
+
+      <!-- Comments Drawer (Opens on First Click!) -->
+      <div x-show="showComments" x-transition class="pt-3 border-t border-slate-100 space-y-4">
+        <form method="post" action="{% url 'announcements:comment' ann.pk %}" class="space-y-2">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          {% if not user.is_authenticated %}
+          <input type="text" name="guest_alias" maxlength="60" placeholder="Your alias (optional — random alias generated if blank)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+          {% endif %}
+          <div class="flex gap-2">
+            <input type="text" name="body" required maxlength="1000" placeholder="Write a comment..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold cursor-pointer">Post</button>
+          </div>
+        </form>
+
+        <div class="space-y-2 max-h-64 overflow-y-auto">
+          {% for c in ann.comments.all %}
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-sm">
+            <div class="flex items-center justify-between text-xs">
+              <strong class="{% if c.author %}text-brand-700{% else %}text-slate-800{% endif %}">{{ c.display_author }}</strong>
+              <span class="text-slate-400">{{ c.created_at|date:"M d, h:i A" }}</span>
+            </div>
+            <p class="mt-1 text-slate-700">{{ c.body }}</p>
+          </div>
+          {% empty %}
+          <p class="text-xs text-slate-400">No comments yet. Be the first to comment.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </article>
+    {% empty %}
+    <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-sm">No announcements found.</div>
+    {% endfor %}
+  </div>
+
+  {% include "partials/pagination.html" %}
+
+  <!-- Lightbox Modal -->
+  <div x-show="lightboxUrl" x-transition.opacity @click="lightboxUrl = null" class="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
+    <img :src="lightboxUrl" alt="Full preview" class="max-h-[90vh] max-w-full rounded-2xl shadow-2xl" @click.stop>
+  </div>
+</div>
+{% endblock %}

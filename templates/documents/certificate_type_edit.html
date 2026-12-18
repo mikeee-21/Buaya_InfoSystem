@@ -1,0 +1,26 @@
+{% extends "base_admin.html" %}
+{% block title %}Edit Certificate Type{% endblock %}
+{% block page_heading %}Edit Certificate Type: {{ object.name }}{% endblock %}
+{% block content %}
+<div class="max-w-xl bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+  <form method="post" class="space-y-4">
+    {% csrf_token %}
+    {% for field in form %}
+    <div>
+      <label for="{{ field.id_for_label }}" class="block text-sm font-semibold text-slate-700 mb-1">{{ field.label }}</label>
+      {{ field }}
+      {% if field.errors %}<p class="text-xs text-rose-600 mt-1">{{ field.errors.0 }}</p>{% endif %}
+    </div>
+    {% endfor %}
+    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+      <a href="{% url 'documents:admin_hub' %}" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Cancel</a>
+      <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 text-white text-sm font-semibold cursor-pointer">Save</button>
+    </div>
+  </form>
+</div>
+<script>
+  document.querySelectorAll('form input, form select, form textarea').forEach(el => {
+    el.classList.add('w-full', 'rounded-xl', 'border', 'border-slate-300', 'px-3', 'py-2', 'text-sm', 'bg-white');
+  });
+</script>
+{% endblock %}

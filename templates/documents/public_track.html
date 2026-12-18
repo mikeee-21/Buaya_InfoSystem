@@ -1,0 +1,53 @@
+{% extends "base_public.html" %}
+{% block title %}Track Document Request — {{ barangay_profile.name }}{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-14 space-y-6">
+  <div class="text-center">
+    <h1 class="text-3xl font-extrabold text-slate-900">Track Your Document Request</h1>
+    <p class="text-sm text-slate-600 mt-1">Enter your Barangay Buaya tracking code (e.g., <span class="font-mono">BB-2026-XXXXXX</span>) to check live status.</p>
+  </div>
+
+  <form method="get" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex gap-2">
+    <input type="text" name="code" value="{{ code }}" placeholder="Enter Tracking Code..." required
+      class="flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-mono uppercase focus:border-brand-600 focus:outline-none">
+    <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold cursor-pointer">Check Status</button>
+  </form>
+
+  {% if searched %}
+    {% if doc_request %}
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+        <div>
+          <p class="text-xs font-mono font-bold text-slate-500">{{ doc_request.tracking_code }}</p>
+          <h2 class="text-lg font-bold text-slate-900 mt-0.5">{{ doc_request.certificate_type.name }}</h2>
+        </div>
+        <span class="px-3 py-1 rounded-full text-xs font-bold uppercase
+          {% if doc_request.status == 'approved' %}bg-emerald-50 text-emerald-700
+          {% elif doc_request.status == 'rejected' %}bg-rose-50 text-rose-700
+          {% else %}bg-amber-50 text-amber-800{% endif %}">
+          {{ doc_request.get_status_display }}
+        </span>
+      </div>
+
+      <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <div><dt class="text-xs text-slate-400 uppercase font-semibold">Submitted On</dt><dd class="font-medium text-slate-800">{{ doc_request.created_at|date:"F d, Y h:i A" }}</dd></div>
+        <div><dt class="text-xs text-slate-400 uppercase font-semibold">Claim Status</dt><dd class="font-medium text-slate-800">{{ doc_request.get_claim_status_display }}</dd></div>
+        {% if doc_request.date_issued %}<div><dt class="text-xs text-slate-400 uppercase font-semibold">Date Issued</dt><dd class="font-medium text-slate-800">{{ doc_request.date_issued|date:"F d, Y" }}</dd></div>{% endif %}
+        {% if doc_request.date_expiration %}<div><dt class="text-xs text-slate-400 uppercase font-semibold">Valid Until</dt><dd class="font-medium text-slate-800">{{ doc_request.date_expiration|date:"F d, Y" }}{% if doc_request.is_expired %} <span class="text-rose-600 font-bold">(Expired)</span>{% endif %}</dd></div>{% endif %}
+      </dl>
+
+      {% if doc_request.admin_message %}
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+        <p class="text-xs font-bold uppercase text-slate-500 mb-1">Staff Note / Instructions</p>
+        <p class="text-slate-800">{{ doc_request.admin_message }}</p>
+      </div>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-5 text-sm text-center font-medium">
+      No document request found for tracking code <span class="font-mono font-bold">{{ code }}</span>. Please double-check your code.
+    </div>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

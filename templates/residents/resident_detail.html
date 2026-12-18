@@ -1,0 +1,62 @@
+{% extends "base_admin.html" %}
+{% load static %}
+{% block title %}{{ resident.full_name }}{% endblock %}
+{% block page_heading %}Resident Profile — #{{ resident.pk }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl space-y-6">
+  <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
+    <div class="flex items-center gap-4">
+      <img src="{% if resident.photo %}{{ resident.photo.url }}{% else %}{% static 'img/default_user_img.jpg' %}{% endif %}" alt="{{ resident.full_name }}" class="h-20 w-20 rounded-full object-cover ring-4 ring-brand-100">
+      <div>
+        <h2 class="text-xl font-bold text-slate-900">{{ resident.full_name }}</h2>
+        <p class="text-sm text-slate-600">{{ resident.zone.name }} &middot; {{ resident.age }} years old ({{ resident.sex }})</p>
+        <div class="mt-2 flex flex-wrap gap-1.5">
+          {% if resident.is_archived %}<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">Archived</span>{% endif %}
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold {% if resident.status == 'active' %}bg-emerald-50 text-emerald-700{% else %}bg-slate-200 text-slate-700{% endif %}">{{ resident.get_status_display }}</span>
+          {% if resident.is_voter %}<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700">Registered Voter</span>{% endif %}
+          {% if resident.is_senior %}<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800">Senior Citizen</span>{% endif %}
+          {% if resident.is_pwd %}<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700">PWD ({{ resident.pwd_type }})</span>{% endif %}
+          {% if resident.is_solo_parent %}<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-700">Solo Parent</span>{% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="{% url 'residents:id_card' resident.pk %}" target="_blank" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold">Print Barangay ID</a>
+      {% if not resident.is_archived and user.is_super_admin or not resident.is_archived and 'residents.manage' in user_perm_codes %}
+        <a href="{% url 'residents:edit' resident.pk %}" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Edit Profile</a>
+      {% endif %}
+      <a href="{% url 'residents:list' %}" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700">Back</a>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-3">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Personal Information</h3>
+      <p><span class="text-slate-500">Date of Birth:</span> <strong class="text-slate-900">{{ resident.date_of_birth|date:"F d, Y" }}</strong></p>
+      <p><span class="text-slate-500">Place of Birth:</span> <strong class="text-slate-900">{{ resident.place_of_birth }}</strong></p>
+      <p><span class="text-slate-500">Civil Status:</span> <strong class="text-slate-900">{{ resident.civil_status }}</strong></p>
+      <p><span class="text-slate-500">Religion:</span> <strong class="text-slate-900">{{ resident.religion }}</strong></p>
+      <p><span class="text-slate-500">Nationality:</span> <strong class="text-slate-900">{{ resident.nationality }}</strong></p>
+      <p><span class="text-slate-500">Precinct Number:</span> <strong class="text-slate-900">{{ resident.precinct_number|default:"—" }}</strong></p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-3">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Address, Contact &amp; Family</h3>
+      <p><span class="text-slate-500">Household:</span>
+        {% if resident.household %}
+          <a href="{% url 'residents:household_detail' resident.household.pk %}" class="font-semibold text-brand-700 hover:underline">{{ resident.household.household_number }} ({{ resident.household.get_income_bracket_display }})</a>
+        {% else %}
+          <strong class="text-slate-900">—</strong>
+        {% endif %}
+      </p>
+      <p><span class="text-slate-500">Address:</span> <strong class="text-slate-900">{{ resident.full_address }}</strong></p>
+      <p><span class="text-slate-500">Contact:</span> <strong class="text-slate-900">{{ resident.contact_number|default:"—" }}</strong></p>
+      <p><span class="text-slate-500">Email:</span> <strong class="text-slate-900">{{ resident.email|default:"—" }}</strong></p>
+      <p><span class="text-slate-500">Father's Name:</span> <strong class="text-slate-900">{{ resident.father_name|default:"—" }}</strong></p>
+      <p><span class="text-slate-500">Mother's Name:</span> <strong class="text-slate-900">{{ resident.mother_name|default:"—" }}</strong></p>
+      <p><span class="text-slate-500">Guardian:</span> <strong class="text-slate-900">{{ resident.guardian_name|default:"—" }}{% if resident.guardian_contact %} ({{ resident.guardian_contact }}){% endif %}</strong></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

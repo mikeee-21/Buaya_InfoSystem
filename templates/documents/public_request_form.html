@@ -1,0 +1,102 @@
+{% extends "base_public.html" %}
+{% block title %}Request a Barangay Document — {{ barangay_profile.name }}{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+  <div class="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-3xl font-extrabold text-slate-900">Request Barangay Document</h1>
+      <p class="text-sm text-slate-600 mt-1">Submit your request online and receive a tracking code to monitor approval and pickup.</p>
+    </div>
+    <a href="{% url 'documents:public_track' %}" class="inline-flex items-center px-4 py-2 rounded-xl border border-brand-600 text-brand-700 hover:bg-brand-50 text-sm font-semibold">
+      Track Existing Request &rarr;
+    </a>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
+    <form method="post" class="space-y-6">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="sm:col-span-2">
+          <label for="id_certificate_type" class="block text-sm font-semibold text-slate-700 mb-1">Document / Certificate Type <span class="text-rose-500">*</span></label>
+          {{ form.certificate_type }}
+          {% if form.certificate_type.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.certificate_type.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div>
+          <label for="id_first_name" class="block text-sm font-semibold text-slate-700 mb-1">First Name <span class="text-rose-500">*</span></label>
+          {{ form.first_name }}
+          {% if form.first_name.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.first_name.errors.0 }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="id_last_name" class="block text-sm font-semibold text-slate-700 mb-1">Last Name <span class="text-rose-500">*</span></label>
+          {{ form.last_name }}
+          {% if form.last_name.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.last_name.errors.0 }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="id_middle_name" class="block text-sm font-semibold text-slate-700 mb-1">Middle Name</label>
+          {{ form.middle_name }}
+        </div>
+        <div>
+          <label for="id_suffix" class="block text-sm font-semibold text-slate-700 mb-1">Suffix</label>
+          {{ form.suffix }}
+        </div>
+
+        <div>
+          <label for="id_date_of_birth" class="block text-sm font-semibold text-slate-700 mb-1">Date of Birth <span class="text-rose-500">*</span></label>
+          {{ form.date_of_birth }}
+          {% if form.date_of_birth.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.date_of_birth.errors.0 }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="id_place_of_birth" class="block text-sm font-semibold text-slate-700 mb-1">Place of Birth</label>
+          {{ form.place_of_birth }}
+        </div>
+        <div>
+          <label for="id_civil_status" class="block text-sm font-semibold text-slate-700 mb-1">Civil Status</label>
+          {{ form.civil_status }}
+        </div>
+        <div>
+          <label for="id_years_resident" class="block text-sm font-semibold text-slate-700 mb-1">Years Residing in Barangay Buaya</label>
+          {{ form.years_resident }}
+        </div>
+
+        <div>
+          <label for="id_contact_number" class="block text-sm font-semibold text-slate-700 mb-1">Mobile Number (09XXXXXXXXX) <span class="text-rose-500">*</span></label>
+          {{ form.contact_number }}
+          {% if form.contact_number.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.contact_number.errors.0 }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="id_email" class="block text-sm font-semibold text-slate-700 mb-1">Email Address (for status notifications)</label>
+          {{ form.email }}
+          {% if form.email.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.email.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="sm:col-span-2">
+          <label for="id_business_name" class="block text-sm font-semibold text-slate-700 mb-1">Business Name / Type (only for Business Permit)</label>
+          {{ form.business_name }}
+        </div>
+
+        <div class="sm:col-span-2">
+          <label for="id_purpose" class="block text-sm font-semibold text-slate-700 mb-1">Purpose of Request <span class="text-rose-500">*</span></label>
+          {{ form.purpose }}
+          {% if form.purpose.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.purpose.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-slate-100 flex justify-end">
+        <button type="submit" class="px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-xs cursor-pointer transition">
+          Submit Document Request
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('form input, form select, form textarea').forEach(el => {
+    el.classList.add('w-full', 'rounded-xl', 'border', 'border-slate-300', 'px-3.5', 'py-2.5', 'text-sm', 'bg-white', 'focus:border-brand-600', 'focus:outline-none');
+  });
+</script>
+{% endblock %}

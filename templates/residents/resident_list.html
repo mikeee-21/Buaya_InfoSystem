@@ -1,0 +1,74 @@
+{% extends "base_admin.html" %}
+{% block title %}Residents Registry{% endblock %}
+{% block page_heading %}Residents Registry{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div>
+      <p class="text-sm text-slate-600">Total Registered Active Residents: <span class="font-bold text-slate-900">{{ total_active_count }}</span></p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="{% url 'residents:export_csv' %}?{{ request.GET.urlencode }}" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold">Export CSV</a>
+      {% if user.is_super_admin or 'residents.manage' in user_perm_codes %}
+      <a href="{% url 'residents:create' %}" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-xs">+ Register Resident</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Live HTMX Filter Panel -->
+  <form method="get"
+        hx-get="{% url 'residents:list' %}"
+        hx-target="#resident-table-container"
+        hx-trigger="submit, change delay:150ms, keyup changed delay:350ms from:input"
+        hx-push-url="true"
+        class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <input type="text" name="q" value="{{ filters.q|default:'' }}" placeholder="Search name, email, phone..." class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
+      <input type="text" name="resident_id" value="{{ filters.resident_id|default:'' }}" placeholder="Resident ID" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
+      <select name="zone" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+        <option value="">All Zones / Puroks</option>
+        {% for z in zones %}<option value="{{ z.pk }}" {% if filters.zone == z.pk|stringformat:"s" %}selected{% endif %}>{{ z.name }}</option>{% endfor %}
+      </select>
+      <select name="sex" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+        <option value="">All Sex</option>
+        <option value="Male" {% if filters.sex == 'Male' %}selected{% endif %}>Male</option>
+        <option value="Female" {% if filters.sex == 'Female' %}selected{% endif %}>Female</option>
+      </select>
+      <input type="number" name="age" min="0" max="120" value="{{ filters.age|default:'' }}" placeholder="Exact Age" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 items-center">
+      <select name="voters" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+        <option value="">Voter (Any)</option>
+        <option value="YES" {% if filters.voters == 'YES' %}selected{% endif %}>Registered Voter</option>
+        <option value="NO" {% if filters.voters == 'NO' %}selected{% endif %}>Non-Voter</option>
+      </select>
+      <select name="pwd" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+        <option value="">PWD (Any)</option>
+        <option value="YES" {% if filters.pwd == 'YES' %}selected{% endif %}>PWD Only</option>
+        <option value="NO" {% if filters.pwd == 'NO' %}selected{% endif %}>Non-PWD</option>
+      </select>
+      <select name="solo_parent" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+        <option value="">Solo Parent (Any)</option>
+        <option value="YES" {% if filters.solo_parent == 'YES' %}selected{% endif %}>Solo Parent</option>
+        <option value="NO" {% if filters.solo_parent == 'NO' %}selected{% endif %}>Not Solo Parent</option>
+      </select>
+      <select name="senior" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+        <option value="">Senior 60+ (Any)</option>
+        <option value="YES" {% if filters.senior == 'YES' %}selected{% endif %}>Senior Citizen</option>
+        <option value="NO" {% if filters.senior == 'NO' %}selected{% endif %}>Below 60</option>
+      </select>
+      <select name="status" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+        <option value="">Status (Any)</option>
+        <option value="active" {% if filters.status == 'active' %}selected{% endif %}>Active</option>
+        <option value="inactive" {% if filters.status == 'inactive' %}selected{% endif %}>Inactive</option>
+      </select>
+      <a href="{% url 'residents:list' %}" class="text-center px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700">Reset Filters</a>
+    </div>
+  </form>
+
+  <div id="resident-table-container">
+    {% include "residents/partials/resident_table.html" %}
+  </div>
+</div>
+{% endblock %}

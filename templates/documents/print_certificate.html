@@ -1,0 +1,126 @@
+{% extends "base_print.html" %}
+{% load static %}
+{% block title %}{{ doc_request.certificate_type.name }} — {{ doc_request.full_name }}{% endblock %}
+{% block toolbar_title %}{{ doc_request.certificate_type.name }} ({{ doc_request.tracking_code }}){% endblock %}
+{% block toolbar_extra_actions %}
+<a href="{{ verify_url }}" target="_blank" class="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold transition">
+  Preview Verification Page &#8599;
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="relative border-4 border-double border-slate-800 p-8 min-h-[9.5in] flex flex-col justify-between overflow-hidden">
+  <!-- Subtle Watermark -->
+  <img src="{% static 'img/patik.jpg' %}" alt="" class="pointer-events-none select-none absolute inset-0 m-auto w-96 opacity-10">
+
+  <div class="relative z-10">
+    <!-- Official Header -->
+    <div class="flex items-center justify-between border-b-2 border-slate-800 pb-4">
+      <img src="{% if barangay_profile and barangay_profile.logo %}{{ barangay_profile.logo.url }}{% else %}{% static 'img/logo.jpg' %}{% endif %}" alt="Barangay Seal" class="h-20 w-20 rounded-full object-cover">
+      <div class="text-center leading-snug">
+        <p class="text-xs uppercase tracking-widest">Republic of the Philippines</p>
+        <p class="text-xs uppercase">Province of {{ barangay_profile.province }}</p>
+        <p class="text-sm font-semibold uppercase">{{ barangay_profile.municipality }}</p>
+        <p class="text-lg font-extrabold uppercase tracking-wide text-slate-900">{{ barangay_profile.name }}</p>
+        <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-600 mt-1">Office of the Punong Barangay</p>
+      </div>
+      <img src="{% static 'img/lapu-lapu.jpg' %}" alt="City Seal" class="h-20 w-20 rounded-full object-cover">
+    </div>
+
+    <!-- Certificate Title -->
+    <div class="text-center my-8">
+      <h1 class="text-2xl font-extrabold uppercase tracking-widest underline underline-offset-8 decoration-2">
+        {{ doc_request.certificate_type.name }}
+      </h1>
+      <p class="mt-2 text-xs font-mono text-slate-500">Control No.: {{ doc_request.tracking_code }}</p>
+    </div>
+
+    <!-- Salutation & Body per Template Kind -->
+    <div class="space-y-5 text-[15px] leading-relaxed text-justify text-slate-900 px-2">
+      <p class="font-bold uppercase tracking-wide">To Whom It May Concern:</p>
+
+      {% if doc_request.certificate_type.template_kind == 'clearance' %}
+        <p class="indent-10">
+          THIS IS TO CERTIFY that <strong>{{ doc_request.full_name|upper }}</strong>{% if doc_request.age %}, {{ doc_request.age }} years old{% endif %},
+          {% if doc_request.civil_status %}{{ doc_request.civil_status|lower }}, {% endif %}Filipino citizen, is a bonafide resident of
+          <strong>{{ doc_request.zone_display }}</strong>, {{ barangay_profile.name }}, {{ barangay_profile.municipality }}, {{ barangay_profile.province }}.
+        </p>
+        <p class="indent-10">
+          THIS FURTHER CERTIFIES that based on the records of this Barangay, the above-named person is of good moral character, law-abiding,
+          and has <strong>no derogatory or pending case</strong> filed against him/her before the Lupong Tagapamayapa as of the date of issuance.
+        </p>
+      {% elif doc_request.certificate_type.template_kind == 'indigency' %}
+        <p class="indent-10">
+          THIS IS TO CERTIFY that <strong>{{ doc_request.full_name|upper }}</strong>{% if doc_request.age %}, {{ doc_request.age }} years old{% endif %},
+          is a bonafide resident of <strong>{{ doc_request.zone_display }}</strong>, {{ barangay_profile.name }}, {{ barangay_profile.municipality }}, {{ barangay_profile.province }}.
+        </p>
+        <p class="indent-10">
+          THIS FURTHER CERTIFIES that the above-named individual belongs to an <strong>indigent family</strong> in this Barangay and has limited financial means to meet daily subsistence and/or medical/educational expenses.
+        </p>
+      {% elif doc_request.certificate_type.template_kind == 'business' %}
+        <p class="indent-10">
+          THIS IS TO CERTIFY that <strong>{{ doc_request.full_name|upper }}</strong> is hereby granted a <strong>BARANGAY BUSINESS CLEARANCE</strong>
+          to operate <strong>{{ doc_request.business_name|default:doc_request.purpose|upper }}</strong> located at
+          <strong>{{ doc_request.zone_display }}</strong>, {{ barangay_profile.name }}, {{ barangay_profile.municipality }}, {{ barangay_profile.province }}.
+        </p>
+        <p class="indent-10">
+          This clearance is issued upon compliance with Barangay ordinances and regulations and is subject to revocation if any violation occurs.
+        </p>
+      {% elif doc_request.certificate_type.template_kind == 'residency' %}
+        <p class="indent-10">
+          THIS IS TO CERTIFY that <strong>{{ doc_request.full_name|upper }}</strong>{% if doc_request.age %}, {{ doc_request.age }} years old{% endif %},
+          is a bonafide and permanent resident of <strong>{{ doc_request.zone_display }}</strong>, {{ barangay_profile.name }}, {{ barangay_profile.municipality }}, {{ barangay_profile.province }}
+          {% if doc_request.years_resident %} for <strong>{{ doc_request.years_resident }} year(s)</strong>{% endif %}.
+        </p>
+      {% else %}
+        <p class="indent-10">
+          THIS IS TO CERTIFY that <strong>{{ doc_request.full_name|upper }}</strong>{% if doc_request.age %}, {{ doc_request.age }} years old{% endif %},
+          is a resident of <strong>{{ doc_request.zone_display }}</strong>, {{ barangay_profile.name }}, {{ barangay_profile.municipality }}, {{ barangay_profile.province }}.
+        </p>
+      {% endif %}
+
+      <p class="indent-10">
+        This certification is issued upon the request of the above-named person for the purpose of:
+        <strong>{{ doc_request.purpose }}</strong>.
+      </p>
+
+      <p class="indent-10">
+        Issued this <strong>{{ issue_date|date:"jS" }}</strong> day of <strong>{{ issue_date|date:"F, Y" }}</strong>
+        at {{ barangay_profile.name }}, {{ barangay_profile.municipality }}, {{ barangay_profile.province }}.
+        {% if doc_request.date_expiration %}
+          Valid until <strong>{{ doc_request.date_expiration|date:"F d, Y" }}</strong>.
+        {% endif %}
+      </p>
+    </div>
+  </div>
+
+  <!-- Signatories + QR Verification Footer -->
+  <div class="relative z-10 mt-12 pt-6 flex items-end justify-between gap-6">
+    <div class="flex items-center gap-3">
+      <img src="{{ qr_data_uri }}" alt="QR Verification Code" class="h-24 w-24 border border-slate-300 p-1 bg-white">
+      <div class="text-[11px] text-slate-600 leading-tight max-w-[200px]">
+        <p class="font-bold text-slate-800 uppercase">Scan to Verify Authenticity</p>
+        <p class="mt-0.5">Ref: <span class="font-mono">{{ doc_request.tracking_code }}</span></p>
+        <p class="mt-1 italic">Not valid without official dry seal.</p>
+      </div>
+    </div>
+
+    <div class="text-center min-w-[240px]">
+      <div class="border-b border-slate-800 pb-1">
+        <p class="text-sm font-extrabold uppercase text-slate-900">
+          {% if signatories.captain %}
+            HON. {{ signatories.captain.resident.full_name|upper }}
+          {% else %}
+            HON. PUNONG BARANGAY
+          {% endif %}
+        </p>
+      </div>
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-600 mt-1">Punong Barangay</p>
+
+      {% if signatories.secretary %}
+      <p class="text-[11px] text-slate-500 mt-4">Attested by: <strong class="text-slate-800">{{ signatories.secretary.resident.full_name }}</strong> (Barangay Secretary)</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

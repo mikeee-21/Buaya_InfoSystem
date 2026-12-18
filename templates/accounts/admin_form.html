@@ -1,0 +1,40 @@
+{% extends "base_admin.html" %}
+{% block title %}{% if object %}Edit Admin Account{% else %}Create Admin Account{% endif %}{% endblock %}
+{% block page_heading %}{% if object %}Edit Admin: {{ object.username }}{% else %}Create New Admin Account{% endif %}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+  <form method="post" enctype="multipart/form-data" class="space-y-5">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% for field in form %}
+        <div class="{% if field.name in 'avatar,superadmin_password' %}sm:col-span-2{% endif %}">
+          <label for="{{ field.id_for_label }}" class="block text-sm font-semibold text-slate-700 mb-1">
+            {{ field.label }}{% if field.field.required %} <span class="text-rose-500">*</span>{% endif %}
+          </label>
+          {{ field }}
+          {% if field.help_text %}<p class="mt-1 text-xs text-slate-500">{{ field.help_text }}</p>{% endif %}
+          {% if field.errors %}<p class="mt-1 text-xs text-rose-600 font-medium">{{ field.errors.0 }}</p>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
+      <a href="{% url 'accounts:admin_list' %}" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</a>
+      <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-xs cursor-pointer">
+        {% if object %}Save Changes{% else %}Create Account{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+  document.querySelectorAll('form input:not([type="checkbox"]):not([type="radio"]), form select, form textarea').forEach(el => {
+    el.classList.add('w-full', 'rounded-xl', 'border', 'border-slate-300', 'px-3.5', 'py-2', 'text-sm', 'bg-white', 'focus:border-brand-600', 'focus:outline-none');
+  });
+</script>
+{% endblock %}

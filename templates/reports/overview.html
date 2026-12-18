@@ -1,0 +1,142 @@
+{% extends "base_admin.html" %}
+{% block title %}Demographic Reports &amp; Analytics{% endblock %}
+{% block page_heading %}Demographic Reports &amp; Analytics{% endblock %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- 4 Live Database-Backed Charts -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+      <h2 class="text-sm font-bold text-slate-900 mb-3">Active Population by Zone / Purok</h2>
+      <div class="h-64"><canvas id="zoneChart"></canvas></div>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+      <h2 class="text-sm font-bold text-slate-900 mb-3">Document Requests by Certificate Type</h2>
+      <div class="h-64"><canvas id="requestsChart"></canvas></div>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+      <h2 class="text-sm font-bold text-slate-900 mb-3">Sex Breakdown (Active Residents)</h2>
+      <div class="h-64"><canvas id="sexChart"></canvas></div>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+      <h2 class="text-sm font-bold text-slate-900 mb-3">Age Group Distribution</h2>
+      <div class="h-64"><canvas id="ageChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Filterable Resident Report Table + Print + CSV Export -->
+  <form method="get" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+      <select name="zone" class="rounded-xl border border-slate-300 px-2.5 py-2 text-xs bg-white">
+        <option value="">All Zones</option>
+        {% for z in zones %}<option value="{{ z.pk }}" {% if filters.zone == z.pk|stringformat:"s" %}selected{% endif %}>{{ z.name }}</option>{% endfor %}
+      </select>
+      <select name="sex" class="rounded-xl border border-slate-300 px-2.5 py-2 text-xs bg-white">
+        <option value="">All Sex</option>
+        <option value="Male" {% if filters.sex == 'Male' %}selected{% endif %}>Male</option>
+        <option value="Female" {% if filters.sex == 'Female' %}selected{% endif %}>Female</option>
+      </select>
+      <select name="civil_status" class="rounded-xl border border-slate-300 px-2.5 py-2 text-xs bg-white">
+        <option value="">Civil Status</option>
+        {% for val, label in civil_statuses %}<option value="{{ val }}" {% if filters.civil_status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <select name="voters" class="rounded-xl border border-slate-300 px-2.5 py-2 text-xs bg-white">
+        <option value="">Voters (Any)</option>
+        <option value="YES" {% if filters.voters == 'YES' %}selected{% endif %}>Voter</option>
+        <option value="NO" {% if filters.voters == 'NO' %}selected{% endif %}>Non-Voter</option>
+      </select>
+      <select name="pwd" class="rounded-xl border border-slate-300 px-2.5 py-2 text-xs bg-white">
+        <option value="">PWD (Any)</option>
+        <option value="YES" {% if filters.pwd == 'YES' %}selected{% endif %}>PWD</option>
+        <option value="NO" {% if filters.pwd == 'NO' %}selected{% endif %}>Non-PWD</option>
+      </select>
+      <select name="solo_parent" class="rounded-xl border border-slate-300 px-2.5 py-2 text-xs bg-white">
+        <option value="">Solo Parent</option>
+        <option value="YES" {% if filters.solo_parent == 'YES' %}selected{% endif %}>Yes</option>
+        <option value="NO" {% if filters.solo_parent == 'NO' %}selected{% endif %}>No</option>
+      </select>
+      <select name="senior" class="rounded-xl border border-slate-300 px-2.5 py-2 text-xs bg-white">
+        <option value="">Senior (60+)</option>
+        <option value="YES" {% if filters.senior == 'YES' %}selected{% endif %}>Senior</option>
+        <option value="NO" {% if filters.senior == 'NO' %}selected{% endif %}>Below 60</option>
+      </select>
+      <input type="number" name="age" min="0" max="120" value="{{ filters.age|default:'' }}" placeholder="Exact Age" class="rounded-xl border border-slate-300 px-2.5 py-2 text-xs">
+    </div>
+    <div class="flex flex-wrap items-center gap-2 justify-between">
+      <div class="flex gap-2">
+        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold cursor-pointer">Apply Filters</button>
+        <a href="{% url 'reports:overview' %}" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600">Reset</a>
+      </div>
+      <div class="flex gap-2">
+        <a href="{% url 'reports:export_csv' %}?{{ request.GET.urlencode }}" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">Export CSV</a>
+        <a href="{% url 'reports:print_report' %}?{{ request.GET.urlencode }}" target="_blank" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">Print Report</a>
+      </div>
+    </div>
+  </form>
+
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+          <tr>
+            <th class="px-4 py-3">Resident</th>
+            <th class="px-4 py-3">Sex / Age</th>
+            <th class="px-4 py-3">Zone</th>
+            <th class="px-4 py-3">Civil Status</th>
+            <th class="px-4 py-3">Voter / PWD / Senior</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for r in residents %}
+          <tr>
+            <td class="px-4 py-2.5 font-semibold text-slate-900">{{ r.full_name }}</td>
+            <td class="px-4 py-2.5 text-slate-600">{{ r.sex }} &middot; {{ r.age }}</td>
+            <td class="px-4 py-2.5 text-slate-700">{{ r.zone.name }}</td>
+            <td class="px-4 py-2.5 text-slate-600">{{ r.civil_status }}</td>
+            <td class="px-4 py-2.5 text-xs text-slate-600">
+              Voter: <strong>{{ r.is_voter|yesno:"Yes,No" }}</strong> &middot;
+              PWD: <strong>{{ r.is_pwd|yesno:"Yes,No" }}</strong> &middot;
+              Senior: <strong>{{ r.is_senior|yesno:"Yes,No" }}</strong>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="px-5 py-8 text-center text-slate-500">No residents match these report filters.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  const palette = ['#146e55', '#2563eb', '#d97706', '#7c3aed', '#0891b2', '#e11d48', '#16a34a', '#4f46e5'];
+  const zoneData = {{ zone_chart_json|safe }};
+  const reqData = {{ requests_chart_json|safe }};
+  const sexData = {{ sex_chart_json|safe }};
+  const ageData = {{ age_chart_json|safe }};
+
+  new Chart(document.getElementById('zoneChart'), {
+    type: 'bar',
+    data: { labels: zoneData.map(x => x.label), datasets: [{ label: 'Active Residents', data: zoneData.map(x => x.count), backgroundColor: '#146e55', borderRadius: 6 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+  new Chart(document.getElementById('requestsChart'), {
+    type: 'doughnut',
+    data: { labels: reqData.map(x => x.label), datasets: [{ data: reqData.map(x => x.count), backgroundColor: palette }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+  });
+  new Chart(document.getElementById('sexChart'), {
+    type: 'pie',
+    data: { labels: sexData.map(x => x.label), datasets: [{ data: sexData.map(x => x.count), backgroundColor: ['#2563eb', '#e11d48'] }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+  });
+  new Chart(document.getElementById('ageChart'), {
+    type: 'bar',
+    data: { labels: ageData.map(x => x.label), datasets: [{ label: 'Residents', data: ageData.map(x => x.count), backgroundColor: palette, borderRadius: 6 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+</script>
+{% endblock %}

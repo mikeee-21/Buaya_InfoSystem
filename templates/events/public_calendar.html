@@ -1,0 +1,49 @@
+{% extends "base_public.html" %}
+{% block title %}Event Calendar — {{ barangay_profile.name }}{% endblock %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-12 space-y-6">
+  <div>
+    <h1 class="text-3xl font-extrabold text-slate-900">Barangay Event Calendar</h1>
+    <p class="text-sm text-slate-600 mt-1">Community assemblies, medical missions, SK activities, and scheduled barangay programs.</p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+      <div id="publicCalendar"></div>
+    </div>
+    <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs h-fit space-y-3">
+      <h2 class="text-base font-bold text-slate-900">Upcoming Schedules</h2>
+      {% for ev in upcoming_events %}
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-sm">
+        <div class="flex items-center gap-2">
+          <span class="h-2.5 w-2.5 rounded-full shrink-0" style="background-color: {{ ev.color }}"></span>
+          <strong class="text-slate-900">{{ ev.title }}</strong>
+        </div>
+        <p class="text-xs text-slate-500 mt-1">{{ ev.event_date|date:"F d, Y" }} &middot; {{ ev.start_time|time:"g:i A" }} – {{ ev.end_time|time:"g:i A" }}</p>
+        {% if ev.description %}<p class="text-xs text-slate-600 mt-1">{{ ev.description }}</p>{% endif %}
+      </div>
+      {% empty %}
+      <p class="text-sm text-slate-500">No upcoming events scheduled.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const cal = new FullCalendar.Calendar(document.getElementById('publicCalendar'), {
+      initialView: 'dayGridMonth',
+      headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,listMonth' },
+      events: "{% url 'events:feed' %}",
+      eventClick: (info) => {
+        const desc = info.event.extendedProps.description || 'No additional description.';
+        alert(`${info.event.title}\nDate: ${info.event.extendedProps.event_date}\nTime: ${info.event.extendedProps.start_time} - ${info.event.extendedProps.end_time}\n\n${desc}`);
+      }
+    });
+    cal.render();
+  });
+</script>
+{% endblock %}

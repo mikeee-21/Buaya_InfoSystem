@@ -1,0 +1,33 @@
+{% extends "base_admin.html" %}
+{% block title %}{% if object %}Edit Official{% else %}Appoint Official{% endif %}{% endblock %}
+{% block page_heading %}{% if object %}Edit Official: {{ object.resident.full_name }}{% else %}Appoint Barangay / SK Official{% endif %}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+  <p class="text-xs text-slate-500 mb-4">Business rules enforced: only active registered voters can be appointed, one active post per resident, and position slot limits are validated dynamically.</p>
+  <form method="post" class="space-y-4">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">{{ form.non_field_errors }}</div>
+    {% endif %}
+    {% for field in form %}
+    <div>
+      <label for="{{ field.id_for_label }}" class="block text-sm font-semibold text-slate-700 mb-1">
+        {{ field.label }}{% if field.field.required %} <span class="text-rose-500">*</span>{% endif %}
+      </label>
+      {{ field }}
+      {% if field.errors %}<p class="text-xs text-rose-600 mt-1">{{ field.errors.0 }}</p>{% endif %}
+    </div>
+    {% endfor %}
+    <div class="pt-4 border-t border-slate-100 flex justify-end gap-2">
+      <a href="{% url 'officials:list' %}" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Cancel</a>
+      <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold cursor-pointer">Save Official</button>
+    </div>
+  </form>
+</div>
+<script>
+  document.querySelectorAll('form input, form select, form textarea').forEach(el => {
+    el.classList.add('w-full', 'rounded-xl', 'border', 'border-slate-300', 'px-3.5', 'py-2', 'text-sm', 'bg-white');
+  });
+</script>
+{% endblock %}

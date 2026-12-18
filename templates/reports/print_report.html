@@ -1,0 +1,73 @@
+{% extends "base_print.html" %}
+{% load static %}
+{% block title %}Demographic Report — {{ barangay_profile.name }}{% endblock %}
+{% block toolbar_title %}Printable Barangay Demographic Report{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between border-b-2 border-slate-800 pb-4 mb-5">
+  <img src="{% static 'img/logo.jpg' %}" alt="Barangay Seal" class="h-16 w-16 rounded-full object-cover">
+  <div class="text-center">
+    <p class="text-xs uppercase tracking-widest">Republic of the Philippines</p>
+    <p class="text-sm font-semibold">{{ barangay_profile.municipality }}, {{ barangay_profile.province }}</p>
+    <h1 class="text-lg font-extrabold uppercase">{{ barangay_profile.name }}</h1>
+    <p class="text-xs text-slate-600 mt-0.5">Official Resident Demographic Report</p>
+  </div>
+  <img src="{% static 'img/lapu-lapu.jpg' %}" alt="City Seal" class="h-16 w-16 rounded-full object-cover">
+</div>
+
+{% if filters %}
+<p class="text-xs text-slate-600 mb-3">
+  <strong>Applied Filters:</strong>
+  {% for k, v in filters.items %}{{ k }}={{ v }}{% if not forloop.last %}, {% endif %}{% endfor %}
+</p>
+{% endif %}
+
+<table class="w-full text-left text-xs border-collapse border border-slate-400">
+  <thead class="bg-slate-100">
+    <tr>
+      <th class="border border-slate-400 px-2 py-1.5">#</th>
+      <th class="border border-slate-400 px-2 py-1.5">Full Name</th>
+      <th class="border border-slate-400 px-2 py-1.5">Sex</th>
+      <th class="border border-slate-400 px-2 py-1.5">Age</th>
+      <th class="border border-slate-400 px-2 py-1.5">Civil Status</th>
+      <th class="border border-slate-400 px-2 py-1.5">Zone</th>
+      <th class="border border-slate-400 px-2 py-1.5">Voter</th>
+      <th class="border border-slate-400 px-2 py-1.5">PWD</th>
+      <th class="border border-slate-400 px-2 py-1.5">Senior</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in residents %}
+    <tr>
+      <td class="border border-slate-400 px-2 py-1">{{ forloop.counter }}</td>
+      <td class="border border-slate-400 px-2 py-1 font-medium">{{ r.full_name }}</td>
+      <td class="border border-slate-400 px-2 py-1">{{ r.sex }}</td>
+      <td class="border border-slate-400 px-2 py-1">{{ r.age }}</td>
+      <td class="border border-slate-400 px-2 py-1">{{ r.civil_status }}</td>
+      <td class="border border-slate-400 px-2 py-1">{{ r.zone.name }}</td>
+      <td class="border border-slate-400 px-2 py-1">{{ r.is_voter|yesno:"Yes,No" }}</td>
+      <td class="border border-slate-400 px-2 py-1">{{ r.is_pwd|yesno:"Yes,No" }}</td>
+      <td class="border border-slate-400 px-2 py-1">{{ r.is_senior|yesno:"Yes,No" }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="9" class="border border-slate-400 px-3 py-4 text-center">No matching residents found.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<div class="mt-10 grid grid-cols-2 gap-10 text-center text-xs">
+  <div>
+    <p class="text-slate-500 mb-8">Prepared by:</p>
+    <p class="font-bold uppercase border-t border-slate-700 pt-1 inline-block min-w-[200px]">
+      {% if signatories.secretary %}{{ signatories.secretary.resident.full_name }}{% else %}Barangay Secretary{% endif %}
+    </p>
+    <p class="text-slate-600">Barangay Secretary</p>
+  </div>
+  <div>
+    <p class="text-slate-500 mb-8">Certified Correct:</p>
+    <p class="font-bold uppercase border-t border-slate-700 pt-1 inline-block min-w-[200px]">
+      {% if signatories.captain %}HON. {{ signatories.captain.resident.full_name }}{% else %}HON. PUNONG BARANGAY{% endif %}
+    </p>
+    <p class="text-slate-600">Punong Barangay</p>
+  </div>
+</div>
+{% endblock %}

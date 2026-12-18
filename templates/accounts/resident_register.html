@@ -1,0 +1,48 @@
+{% extends "base_public.html" %}
+{% load static %}
+{% block title %}Create Resident Account — {{ barangay_profile.name }}{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-12">
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="bg-gradient-to-r from-brand-800 to-brand-600 px-6 py-7 text-white">
+      <h1 class="text-2xl font-extrabold">Create an Optional Resident Account</h1>
+      <p class="text-xs text-emerald-100 mt-1">
+        Creating an account is completely optional — you can still request certificates as a guest anytime.
+        With an account, your details auto-fill and you can track all past &amp; active requests in one dashboard.
+      </p>
+    </div>
+
+    <form method="post" class="p-6 sm:p-8 space-y-5">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {% for field in form %}
+        <div class="{% if field.name in 'date_of_birth,email' %}sm:col-span-2{% endif %}">
+          <label for="{{ field.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">
+            {{ field.label }}{% if field.field.required %} <span class="text-rose-500">*</span>{% endif %}
+          </label>
+          {{ field }}
+          {% if field.help_text %}<p class="text-[11px] text-slate-500 mt-1">{{ field.help_text }}</p>{% endif %}
+          {% if field.errors %}<p class="text-xs text-rose-600 mt-1">{{ field.errors.0 }}</p>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p class="text-xs text-slate-500">Already have an account? <a href="{% url 'accounts:login' %}" class="font-semibold text-brand-700 hover:underline">Sign in here</a></p>
+        <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-xs cursor-pointer">
+          Create Resident Account
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('form input').forEach(el => {
+    if (el.type !== 'hidden') el.classList.add('w-full', 'rounded-xl', 'border', 'border-slate-300', 'px-3.5', 'py-2', 'text-sm', 'bg-white', 'focus:border-brand-600', 'focus:outline-none');
+  });
+</script>
+{% endblock %}

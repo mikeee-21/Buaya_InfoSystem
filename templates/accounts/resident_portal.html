@@ -1,0 +1,125 @@
+{% extends "base_public.html" %}
+{% load static %}
+{% block title %}My Resident Portal — {{ barangay_profile.name }}{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+  <!-- Welcome Header -->
+  <div class="bg-gradient-to-r from-brand-800 to-brand-600 rounded-2xl p-6 sm:p-8 text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="flex items-center gap-4">
+      <img src="{% if resident_profile and resident_profile.photo %}{{ resident_profile.photo.url }}{% else %}{% static 'img/default_user_img.jpg' %}{% endif %}" alt="{{ user.full_name }}" class="h-16 w-16 rounded-full object-cover ring-4 ring-white/25">
+      <div>
+        <h1 class="text-2xl font-extrabold">Hello, {{ user.full_name }}!</h1>
+        <p class="text-xs text-emerald-100 mt-1">
+          {% if resident_profile %}
+            &#10003; Verified Barangay Buaya Resident &middot; {{ resident_profile.zone.name }} (ID #{{ resident_profile.pk }})
+          {% else %}
+            Resident Portal Account (@{{ user.username }}) &middot; Visit Barangay Hall to link your official resident profile
+          {% endif %}
+        </p>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="{% url 'documents:public_request' %}" class="px-4 py-2.5 rounded-xl bg-white text-brand-800 hover:bg-emerald-50 text-sm font-bold shadow-xs transition">
+        + Request a Certificate
+      </a>
+      <form method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-sm font-semibold cursor-pointer transition">
+          Sign Out
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Linked Resident Info (if matched) -->
+  {% if resident_profile %}
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+      <p class="text-xs font-bold uppercase text-slate-400">Zone / Address</p>
+      <p class="font-bold text-slate-900 mt-1">{{ resident_profile.zone.name }}</p>
+      <p class="text-xs text-slate-500">{{ resident_profile.full_address }}</p>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+      <p class="text-xs font-bold uppercase text-slate-400">Household</p>
+      <p class="font-bold text-slate-900 mt-1">{{ resident_profile.household.household_number|default:"Not linked" }}</p>
+      <p class="text-xs text-slate-500">{% if resident_profile.household %}{{ resident_profile.household.get_income_bracket_display }}{% else %}—{% endif %}</p>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+      <p class="text-xs font-bold uppercase text-slate-400">Classifications</p>
+      <div class="mt-1.5 flex flex-wrap gap-1">
+        {% if resident_profile.is_voter %}<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-xs font-semibold">Registered Voter</span>{% endif %}
+        {% if resident_profile.is_senior %}<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-xs font-semibold">Senior</span>{% endif %}
+        {% if resident_profile.is_pwd %}<span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 text-xs font-semibold">PWD</span>{% endif %}
+        {% if resident_profile.is_solo_parent %}<span class="px-2 py-0.5 rounded bg-violet-50 text-violet-700 text-xs font-semibold">Solo Parent</span>{% endif %}
+      </div>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+      <p class="text-xs font-bold uppercase text-slate-400">Total Requests</p>
+      <p class="text-2xl font-extrabold text-brand-700 mt-1">{{ my_requests|length }}</p>
+      <p class="text-xs text-slate-500">Tracked automatically</p>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- My Document Requests History -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+    <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+      <h2 class="text-base font-bold text-slate-900">My Document Requests</h2>
+      <a href="{% url 'documents:public_request' %}" class="text-xs font-semibold text-brand-700 hover:underline">+ New Request</a>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="text-xs uppercase text-slate-500 border-b border-slate-100">
+          <tr>
+            <th class="px-5 py-3">Tracking Code</th>
+            <th class="px-5 py-3">Document &amp; Purpose</th>
+            <th class="px-5 py-3">Status</th>
+            <th class="px-5 py-3">Staff Note / Pickup</th>
+            <th class="px-5 py-3 text-right">Verification</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for req in my_requests %}
+          <tr class="hover:bg-slate-50/70">
+            <td class="px-5 py-3.5">
+              <p class="font-mono text-xs font-bold text-brand-700">{{ req.tracking_code }}</p>
+              <p class="text-xs text-slate-400">{{ req.created_at|date:"M d, Y" }}</p>
+            </td>
+            <td class="px-5 py-3.5">
+              <p class="font-semibold text-slate-900">{{ req.certificate_type.name }}</p>
+              <p class="text-xs text-slate-500 truncate max-w-xs">{{ req.purpose }}</p>
+            </td>
+            <td class="px-5 py-3.5">
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold
+                {% if req.status == 'approved' %}bg-emerald-50 text-emerald-700
+                {% elif req.status == 'rejected' %}bg-rose-50 text-rose-700
+                {% else %}bg-amber-50 text-amber-800{% endif %}">
+                {{ req.get_status_display }}
+              </span>
+              {% if req.claim_status == 'claimed' %}
+                <span class="ml-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700">Claimed</span>
+              {% endif %}
+            </td>
+            <td class="px-5 py-3.5 text-xs text-slate-600 max-w-xs">{{ req.admin_message|default:"Pending staff review" }}</td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap">
+              {% if req.status == 'approved' %}
+                <a href="{% url 'documents:public_verify' req.verification_token %}" target="_blank" class="inline-block px-3 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-semibold">QR Verify &#8599;</a>
+              {% else %}
+                <a href="{% url 'documents:public_track' %}?code={{ req.tracking_code }}" class="inline-block px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">Track</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="px-6 py-10 text-center text-slate-500">
+              You haven't requested any documents yet.
+              <a href="{% url 'documents:public_request' %}" class="font-semibold text-brand-700 hover:underline">Submit your first request &rarr;</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

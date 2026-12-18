@@ -1,0 +1,141 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ barangay_profile.name|default:"Barangay Buaya" }} Information System{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/output.css' %}">
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+  <script defer src="https://unpkg.com/htmx.org@2.0.4"></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800 font-sans">
+  <!-- Public Navigation -->
+  <header x-data="{ mobileOpen: false }" class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex h-16 items-center justify-between">
+        <a href="{% url 'core:home' %}" class="flex items-center gap-3">
+          {% if barangay_profile and barangay_profile.logo %}
+            <img src="{{ barangay_profile.logo.url }}" alt="Barangay Logo" class="h-10 w-10 rounded-full object-cover ring-2 ring-brand-500/30">
+          {% else %}
+            <img src="{% static 'img/logo.jpg' %}" alt="Barangay Logo" class="h-10 w-10 rounded-full object-cover ring-2 ring-brand-500/30">
+          {% endif %}
+          <div>
+            <div class="text-sm font-bold text-slate-900 leading-tight">{{ barangay_profile.name|default:"Barangay Buaya" }}</div>
+            <div class="text-xs text-slate-500">{{ barangay_profile.municipality|default:"Lapu-Lapu City" }}, {{ barangay_profile.province|default:"Cebu" }}</div>
+          </div>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-1 text-sm font-medium">
+          <a href="{% url 'core:home' %}" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition">Home</a>
+          <a href="{% url 'core:barangay_profile_public' %}" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition">About</a>
+          <a href="{% url 'officials:public_directory' %}" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition">Officials</a>
+          <a href="{% url 'events:public_calendar' %}" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition">Calendar</a>
+          <a href="{% url 'documents:public_track' %}" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition">Track</a>
+          <a href="{% url 'feedback:public_form' %}" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition">Feedback</a>
+          {% block public_nav_links %}{% endblock %}
+        </nav>
+
+        <div class="hidden md:flex items-center gap-2">
+          {% if user.is_authenticated %}
+            {% if user.is_staff_account %}
+              <a href="{% url 'accounts:post_login_redirect' %}" class="inline-flex items-center px-3.5 py-2 rounded-lg text-sm font-semibold bg-brand-600 text-white hover:bg-brand-700 transition">
+                Admin Portal
+              </a>
+            {% else %}
+              <a href="{% url 'accounts:resident_portal' %}" class="inline-flex items-center px-3.5 py-2 rounded-lg text-sm font-semibold bg-brand-600 text-white hover:bg-brand-700 transition">
+                My Portal
+              </a>
+              <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 border border-slate-300 hover:bg-slate-100 transition cursor-pointer">
+                  Sign Out
+                </button>
+              </form>
+            {% endif %}
+          {% else %}
+            <a href="{% url 'accounts:resident_register' %}" class="inline-flex items-center px-3 py-2 rounded-lg text-sm font-medium text-brand-700 hover:bg-brand-50 transition">
+              Register
+            </a>
+            <a href="{% url 'accounts:login' %}" class="inline-flex items-center px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-700 border border-slate-300 hover:bg-slate-100 transition">
+              Sign In
+            </a>
+          {% endif %}
+        </div>
+
+        <button @click="mobileOpen = !mobileOpen" type="button" class="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Toggle Menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div x-show="mobileOpen" x-transition class="md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1">
+      <a href="{% url 'core:home' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-brand-50">Home</a>
+      <a href="{% url 'core:barangay_profile_public' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-brand-50">About Barangay</a>
+      <a href="{% url 'officials:public_directory' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-brand-50">Officials</a>
+      <a href="{% url 'announcements:public_list' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-brand-50">Announcements</a>
+      <a href="{% url 'events:public_calendar' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-brand-50">Event Calendar</a>
+      <a href="{% url 'documents:public_request' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-brand-50">Request Document</a>
+      <a href="{% url 'documents:public_track' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-brand-50">Track Request</a>
+      <a href="{% url 'feedback:public_form' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-brand-50">Send Feedback</a>
+      {% block public_mobile_nav_links %}{% endblock %}
+      <div class="pt-2 border-t border-slate-100 space-y-1.5">
+        {% if user.is_authenticated %}
+          <a href="{% url 'accounts:post_login_redirect' %}" class="block text-center px-3 py-2 rounded-lg text-sm font-semibold bg-brand-600 text-white">
+            {% if user.is_staff_account %}Admin Portal{% else %}My Resident Portal{% endif %}
+          </a>
+        {% else %}
+          <a href="{% url 'accounts:resident_register' %}" class="block text-center px-3 py-2 rounded-lg text-sm font-semibold bg-brand-600 text-white">Create Resident Account</a>
+          <a href="{% url 'accounts:login' %}" class="block text-center px-3 py-2 rounded-lg text-sm font-medium border border-slate-300 text-slate-700">Sign In</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    {% if messages %}
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+      {% include "partials/messages.html" %}
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="bg-slate-900 text-slate-300 mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div>
+        <div class="flex items-center gap-3 mb-3">
+          <img src="{% static 'img/logo.jpg' %}" alt="Seal" class="h-9 w-9 rounded-full object-cover">
+          <span class="font-bold text-white">{{ barangay_profile.name|default:"Barangay Buaya" }}</span>
+        </div>
+        <p class="text-sm text-slate-400">{{ barangay_profile.full_address|default:"Barangay Buaya, Lapu-Lapu City, Cebu 6015" }}</p>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-3">Office Hours & Contact</h3>
+        <p class="text-sm text-slate-400">{{ barangay_profile.office_hours_display|default:"Monday – Friday, 8:00 AM – 5:00 PM" }}</p>
+        <p class="text-sm text-slate-400 mt-1">{{ barangay_profile.cellphone }} {% if barangay_profile.telephone %}| {{ barangay_profile.telephone }}{% endif %}</p>
+        <p class="text-sm text-slate-400 mt-1">{{ barangay_profile.email }}</p>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-3">Quick Links</h3>
+        <ul class="space-y-1.5 text-sm">
+          <li><a href="{% url 'core:barangay_profile_public' %}" class="hover:text-white transition">Barangay Profile</a></li>
+          <li><a href="{% url 'documents:public_request' %}" class="hover:text-white transition">Request Document</a></li>
+          <li><a href="{% url 'documents:public_track' %}" class="hover:text-white transition">Track Document Request</a></li>
+          <li><a href="{% url 'feedback:public_form' %}" class="hover:text-white transition">Send Resident Feedback</a></li>
+          <li><a href="{% url 'accounts:login' %}" class="hover:text-white transition">Staff / Official Login</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="border-t border-slate-800 py-4 text-center text-xs text-slate-500">
+      &copy; {% now "Y" %} {{ barangay_profile.name|default:"Barangay Buaya" }} Information System. Built with Django, PostgreSQL & Tailwind CSS.
+    </div>
+  </footer>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

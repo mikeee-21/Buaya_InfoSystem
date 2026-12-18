@@ -1,0 +1,57 @@
+{% extends "base_admin.html" %}
+{% block title %}Blotter Case {{ case.case_number }}{% endblock %}
+{% block page_heading %}Blotter Case — {{ case.case_number }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl space-y-5">
+  <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <span class="px-2.5 py-1 rounded-full text-xs font-bold {% if case.is_open %}bg-rose-50 text-rose-700{% else %}bg-emerald-50 text-emerald-700{% endif %}">
+        {{ case.get_status_display }}
+      </span>
+      <h2 class="mt-2 text-xl font-bold text-slate-900">{{ case.get_incident_type_display }}</h2>
+      <p class="text-xs text-slate-500">Incident Date: {{ case.incident_date|date:"F d, Y" }} &middot; Location: {{ case.incident_location }}</p>
+    </div>
+    <div class="flex gap-2">
+      <a href="{% url 'blotter:edit' case.pk %}" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-semibold">Update Case</a>
+      <a href="{% url 'blotter:list' %}" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Back</a>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-sm">
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-2">
+      <p class="text-xs font-bold uppercase text-slate-400">Complainant</p>
+      <p class="font-bold text-slate-900 text-base">{{ case.complainant_name }}</p>
+      {% if case.complainant_resident %}
+        <a href="{% url 'residents:detail' case.complainant_resident.pk %}" class="text-xs font-semibold text-brand-700 hover:underline">View Resident Profile &rarr;</a>
+      {% endif %}
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-2">
+      <p class="text-xs font-bold uppercase text-slate-400">Respondent</p>
+      <p class="font-bold text-slate-900 text-base">{{ case.respondent_name }}</p>
+      {% if case.respondent_resident %}
+        <a href="{% url 'residents:detail' case.respondent_resident.pk %}" class="text-xs font-semibold text-brand-700 hover:underline">View Resident Profile &rarr;</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4 text-sm">
+    <div>
+      <p class="text-xs font-bold uppercase text-slate-400 mb-1">Incident Narrative</p>
+      <p class="text-slate-700 whitespace-pre-line leading-relaxed">{{ case.narrative }}</p>
+    </div>
+    {% if case.hearing_date %}
+    <div class="pt-3 border-t border-slate-100">
+      <p class="text-xs font-bold uppercase text-slate-400">Scheduled Mediation / Hearing</p>
+      <p class="font-semibold text-slate-900 mt-0.5">{{ case.hearing_date|date:"F d, Y" }}</p>
+    </div>
+    {% endif %}
+    {% if case.resolution_notes %}
+    <div class="pt-3 border-t border-slate-100">
+      <p class="text-xs font-bold uppercase text-slate-400 mb-1">Mediation / Resolution Notes</p>
+      <p class="text-slate-700 whitespace-pre-line">{{ case.resolution_notes }}</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

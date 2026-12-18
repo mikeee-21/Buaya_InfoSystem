@@ -1,0 +1,23 @@
+{% extends "base_admin.html" %}
+{% block title %}Edit Zone{% endblock %}
+{% block page_heading %}Edit Zone / Purok{% endblock %}
+{% block content %}
+<div class="max-w-lg bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+  <form method="post" class="space-y-4">
+    {% csrf_token %}
+    <div>
+      <label for="id_name" class="block text-sm font-semibold text-slate-700 mb-1">Zone Name *</label>
+      <input type="text" name="name" id="id_name" value="{{ form.name.value|default:'' }}" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+      {% if form.name.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.name.errors.0 }}</p>{% endif %}
+    </div>
+    <div>
+      <label for="id_description" class="block text-sm font-semibold text-slate-700 mb-1">Description</label>
+      <input type="text" name="description" id="id_description" value="{{ form.description.value|default:'' }}" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+    </div>
+    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+      <a href="{% url 'residents:zone_management' %}" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Cancel</a>
+      <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 text-white text-sm font-semibold cursor-pointer">Save Zone</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

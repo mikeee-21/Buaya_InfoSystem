@@ -1,0 +1,47 @@
+{% extends "base_admin.html" %}
+{% block title %}Edit Announcement{% endblock %}
+{% block page_heading %}Edit Announcement{% endblock %}
+{% block content %}
+<div class="max-w-2xl bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+  <form method="post" enctype="multipart/form-data" class="space-y-4">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="p-3 rounded-xl bg-rose-50 text-rose-700 text-sm">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form %}
+    <div>
+      <label for="{{ field.id_for_label }}" class="block text-sm font-semibold text-slate-700 mb-1">{{ field.label }}</label>
+      {{ field }}
+      {% if field.errors %}<p class="text-xs text-rose-600 mt-1">{{ field.errors.0 }}</p>{% endif %}
+    </div>
+    {% endfor %}
+
+    {% if object.images.all %}
+    <div>
+      <p class="text-sm font-semibold text-slate-700 mb-2">Current Photos (check any to remove)</p>
+      <div class="grid grid-cols-3 gap-3">
+        {% for img in object.images.all %}
+        <label class="border border-slate-200 rounded-xl p-2 text-center text-xs cursor-pointer">
+          <img src="{{ img.image.url }}" alt="Photo" class="h-24 w-full object-cover rounded-lg mb-1.5">
+          <input type="checkbox" name="remove_image_ids" value="{{ img.pk }}"> Remove
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div>
+      <label class="block text-sm font-semibold text-slate-700 mb-1">Add More Photos</label>
+      <input type="file" name="images" multiple accept=".jpg,.jpeg,.png,.webp" class="text-sm">
+    </div>
+
+    <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+      <a href="{% url 'announcements:admin_list' %}" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Cancel</a>
+      <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 text-white text-sm font-semibold cursor-pointer">Save Changes</button>
+    </div>
+  </form>
+</div>
+<script>
+  document.querySelectorAll('form input:not([type="checkbox"]):not([type="file"]), form select, form textarea').forEach(el => {
+    el.classList.add('w-full', 'rounded-xl', 'border', 'border-slate-300', 'px-3', 'py-2', 'text-sm', 'bg-white');
+  });
+</script>
+{% endblock %}
