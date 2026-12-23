@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}{{ barangay_profile.name|default:"Barangay Buaya" }} Information System{% endblock %}</title>
+  <title>{% block title %}Buaya InfoSystem — {{ barangay_profile.name|default:"Barangay Buaya" }}{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -25,13 +25,14 @@
             <img src="{% static 'img/logo.jpg' %}" alt="Barangay Logo" class="h-10 w-10 rounded-full object-cover ring-2 ring-brand-500/30">
           {% endif %}
           <div>
-            <div class="text-sm font-bold text-slate-900 leading-tight">{{ barangay_profile.name|default:"Barangay Buaya" }}</div>
-            <div class="text-xs text-slate-500">{{ barangay_profile.municipality|default:"Lapu-Lapu City" }}, {{ barangay_profile.province|default:"Cebu" }}</div>
+            <div class="text-sm font-extrabold text-slate-900 leading-tight tracking-tight">Buaya InfoSystem</div>
+            <div class="text-[11px] text-slate-500">{{ barangay_profile.name|default:"Barangay Buaya" }} &middot; {{ barangay_profile.municipality|default:"Lapu-Lapu City" }}</div>
           </div>
         </a>
 
         <nav class="hidden md:flex items-center gap-1 text-sm font-medium">
           <a href="{% url 'core:home' %}" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition">Home</a>
+          <a href="{% url 'announcements:public_list' %}" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition">Announcements</a>
           <a href="{% url 'core:barangay_profile_public' %}" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition">About</a>
           <a href="{% url 'officials:public_directory' %}" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition">Officials</a>
           <a href="{% url 'events:public_calendar' %}" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition">Calendar</a>
@@ -113,7 +114,10 @@
       <div>
         <div class="flex items-center gap-3 mb-3">
           <img src="{% static 'img/logo.jpg' %}" alt="Seal" class="h-9 w-9 rounded-full object-cover">
-          <span class="font-bold text-white">{{ barangay_profile.name|default:"Barangay Buaya" }}</span>
+          <div>
+            <span class="font-bold text-white block leading-tight">Buaya InfoSystem</span>
+            <span class="text-[11px] text-emerald-300">{{ barangay_profile.name|default:"Barangay Buaya" }}</span>
+          </div>
         </div>
         <p class="text-sm text-slate-400">{{ barangay_profile.full_address|default:"Barangay Buaya, Lapu-Lapu City, Cebu 6015" }}</p>
       </div>
@@ -126,6 +130,7 @@
       <div>
         <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-3">Quick Links</h3>
         <ul class="space-y-1.5 text-sm">
+          <li><a href="{% url 'announcements:public_list' %}" class="hover:text-white transition">Community Announcements</a></li>
           <li><a href="{% url 'core:barangay_profile_public' %}" class="hover:text-white transition">Barangay Profile</a></li>
           <li><a href="{% url 'documents:public_request' %}" class="hover:text-white transition">Request Document</a></li>
           <li><a href="{% url 'blotter:public_report' %}" class="hover:text-white transition">Report an Incident</a></li>
@@ -136,7 +141,7 @@
       </div>
     </div>
     <div class="border-t border-slate-800 py-4 text-center text-xs text-slate-500">
-      &copy; {% now "Y" %} {{ barangay_profile.name|default:"Barangay Buaya" }} Information System. Built with Django, PostgreSQL & Tailwind CSS.
+      &copy; {% now "Y" %} Buaya InfoSystem &middot; {{ barangay_profile.name|default:"Barangay Buaya" }}, Lapu-Lapu City. Built with Django, PostgreSQL &amp; Tailwind CSS.
     </div>
   </footer>
   {% block extra_scripts %}{% endblock %}
