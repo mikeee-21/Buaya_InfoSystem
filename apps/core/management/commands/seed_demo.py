@@ -7,7 +7,7 @@ from apps.accounts.permissions import sync_default_permissions_and_roles
 from apps.announcements.models import Announcement, AnnouncementComment, AnnouncementType
 from apps.audit.models import AuditLog
 from apps.audit.services import log_activity
-from apps.blotter.models import BlotterCase
+from apps.blotter.models import BlotterCase, IncidentReport, IncidentType, SeverityLevel
 from apps.core.models import BarangayProfile
 from apps.documents.models import CertificateType, DocumentRequest
 from apps.events.models import CalendarEvent
@@ -337,6 +337,92 @@ class Command(BaseCommand):
                 status=BlotterCase.Status.SETTLED,
                 resolution_notes="Both parties signed Amicable Settlement Agreement before Punong Barangay.",
                 recorded_by=sec_user,
+            )
+
+        # 7c. Incident Reporting Categories, Severities & Sample Reports
+        incident_type_specs = [
+            ("Noise / Public Nuisance", "Late-night karaoke, loud gatherings, or public disturbances.", 1),
+            ("Neighborhood Dispute", "Altercations, verbal conflicts, or boundary disagreements.", 2),
+            ("Road / Streetlight Hazard", "Damaged roads, open manholes, fallen branches, or dark alleys.", 3),
+            ("Waste / Drainage Issue", "Improper garbage dumping or clogged drainage canals.", 4),
+            ("Theft / Lost Property", "Reported stolen items, suspicious activity, or lost valuables.", 5),
+            ("Stray Animals / Safety", "Aggressive stray dogs or animal safety hazards.", 6),
+        ]
+        inc_type_map = {}
+        for name, desc, order in incident_type_specs:
+            obj, _ = IncidentType.objects.get_or_create(
+                name=name, defaults={"description": desc, "sort_order": order}
+            )
+            inc_type_map[name] = obj
+
+        severity_specs = [
+            ("Informational", "FYI or general observation requiring no urgent dispatch.", SeverityLevel.Color.SLATE, 1, False),
+            ("Minor", "Low-urgency issue handled during regular barangay rounds.", SeverityLevel.Color.EMERALD, 2, False),
+            ("Moderate", "Requires timely inspection or mediation.", SeverityLevel.Color.AMBER, 3, False),
+            ("Major", "Significant safety or disturbance concern.", SeverityLevel.Color.ORANGE, 4, True),
+            ("Critical", "Urgent threat or hazard needing immediate attention.", SeverityLevel.Color.ROSE, 5, True),
+        ]
+        sev_map = {}
+        for name, desc, color, order, is_crit in severity_specs:
+            obj, _ = SeverityLevel.objects.get_or_create(
+                name=name,
+                defaults={
+                    "description": desc,
+                    "color": color,
+                    "sort_order": order,
+                    "is_critical": is_crit,
+                },
+            )
+            sev_map[name] = obj
+
+        if not IncidentReport.objects.exists():
+            today = date.today()
+            IncidentReport.objects.create(
+                submitted_by=res_user,
+                reporter_resident=janine,
+                reporter_name=janine.full_name,
+                reporter_contact="09175551003",
+                reporter_email="janine@barangaybuaya.local",
+                relation_to_incident="Concerned Resident",
+                incident_type=inc_type_map["Road / Streetlight Hazard"],
+                severity=sev_map["Major"],
+                zone=zones[4],
+                incident_date=today - timedelta(days=1),
+                incident_time=time(19, 30),
+                incident_location="Corner Santol St., near Basketball Court",
+                narrative="Two consecutive streetlights have been out for three nights, making the pedestrian corner very dark for commuters and students.",
+                status=IncidentReport.Status.PENDING,
+            )
+            IncidentReport.objects.create(
+                reporter_name="Pedro Villanueva",
+                reporter_contact="09175552001",
+                relation_to_incident="Witness",
+                incident_type=inc_type_map["Waste / Drainage Issue"],
+                severity=sev_map["Moderate"],
+                zone=zones[1],
+                incident_date=today - timedelta(days=3),
+                incident_time=time(8, 15),
+                incident_location="Main Drainage Canal, Purok 2 - Niyog",
+                narrative="Plastic debris clogged the main drainage grating after last night's rain causing ankle-deep water buildup.",
+                status=IncidentReport.Status.VERIFIED,
+                admin_remarks="Verified by Barangay Tanod team. Scheduled for clearing with the maintenance crew tomorrow at 8:00 AM.",
+                reviewed_by=sec_user,
+            )
+            IncidentReport.objects.create(
+                reporter_name="Liza Mercado",
+                reporter_contact="09175552002",
+                relation_to_incident="Concerned Resident",
+                incident_type=inc_type_map["Noise / Public Nuisance"],
+                severity=sev_map["Minor"],
+                zone=zones[0],
+                incident_date=today - timedelta(days=6),
+                incident_time=time(22, 45),
+                incident_location="Purok 1 - Mangga Interior",
+                narrative="Loud outdoor audio system still operating past the quiet hours ordinance.",
+                status=IncidentReport.Status.RESOLVED,
+                admin_remarks="Patrol tanods visited the location and reminded the household of the curfew ordinance. Noise ceased promptly at 11:00 PM.",
+                reviewed_by=sec_user,
+                resolved_at=timezone.now() - timedelta(days=5),
             )
 
         # 8. Announcement Types & Sample Announcements

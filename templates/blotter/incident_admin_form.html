@@ -1,0 +1,151 @@
+{% extends "base_admin.html" %}
+{% block title %}File Walk-in Incident Report{% endblock %}
+{% block page_heading %}File Walk-in / Staff Incident Report{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl bg-white rounded-2xl border border-slate-200 p-6 shadow-xs" x-data="{ mode: '{{ form.complainant_mode.value|default:"resident" }}' }">
+  <p class="text-xs text-slate-500 mb-5">Staff-filed reports are automatically marked <span class="font-semibold text-sky-700">Verified / Action in Progress</span> and generate a shareable <span class="font-mono">INC-XXXX-XXXXXX</span> tracking code.</p>
+
+  <form method="post" enctype="multipart/form-data" class="space-y-5">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <!-- Complainant Toggle -->
+    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+      <p class="text-xs font-bold uppercase tracking-wider text-slate-600">Complainant Source</p>
+      <div class="flex flex-wrap gap-4 text-sm">
+        <label class="inline-flex items-center gap-2 cursor-pointer">
+          <input type="radio" name="complainant_mode" value="resident" x-model="mode" class="accent-brand-600">
+          <span class="font-medium text-slate-800">Registered Resident</span>
+        </label>
+        <label class="inline-flex items-center gap-2 cursor-pointer">
+          <input type="radio" name="complainant_mode" value="walkin" x-model="mode" class="accent-brand-600">
+          <span class="font-medium text-slate-800">Walk-in / Non-Registered</span>
+        </label>
+      </div>
+
+      <div x-show="mode === 'resident'" class="pt-1">
+        <label for="{{ form.reporter_resident.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">Select Registered Resident <span class="text-rose-500">*</span></label>
+        {{ form.reporter_resident }}
+        {% if form.reporter_resident.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.reporter_resident.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div x-show="mode === 'walkin'" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <div>
+          <label for="{{ form.reporter_name.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">Walk-in Full Name <span class="text-rose-500">*</span></label>
+          {{ form.reporter_name }}
+          {% if form.reporter_name.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.reporter_name.errors.0 }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.reporter_contact.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">Contact Number</label>
+          {{ form.reporter_contact }}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="{{ form.reporter_email.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">Email (Optional)</label>
+          {{ form.reporter_email }}
+        </div>
+        <div>
+          <label for="{{ form.relation_to_incident.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">Relation to Incident</label>
+          {{ form.relation_to_incident }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Incident Details -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label for="{{ form.incident_type.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">Incident Type <span class="text-rose-500">*</span></label>
+        {{ form.incident_type }}
+        {% if form.incident_type.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.incident_type.errors.0 }}</p>{% endif %}
+      </div>
+      <div>
+        <label for="{{ form.severity.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">Severity Level <span class="text-rose-500">*</span></label>
+        {{ form.severity }}
+        {% if form.severity.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.severity.errors.0 }}</p>{% endif %}
+      </div>
+      <div>
+        <label for="{{ form.incident_date.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">Incident Date <span class="text-rose-500">*</span></label>
+        {{ form.incident_date }}
+        {% if form.incident_date.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.incident_date.errors.0 }}</p>{% endif %}
+      </div>
+      <div>
+        <label for="{{ form.incident_time.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">Incident Time</label>
+        {{ form.incident_time }}
+        {% if form.incident_time.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.incident_time.errors.0 }}</p>{% endif %}
+      </div>
+      <div>
+        <label for="{{ form.zone.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">Zone / Purok</label>
+        {{ form.zone }}
+      </div>
+      <div>
+        <label for="{{ form.incident_location.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">Exact Location <span class="text-rose-500">*</span></label>
+        {{ form.incident_location }}
+        {% if form.incident_location.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.incident_location.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="sm:col-span-2">
+        <label for="{{ form.narrative.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">Narrative <span class="text-rose-500">*</span></label>
+        {{ form.narrative }}
+        {% if form.narrative.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.narrative.errors.0 }}</p>{% endif %}
+      </div>
+    </div>
+
+    <!-- Respondent -->
+    <div class="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="sm:col-span-2"><p class="text-xs font-bold uppercase tracking-wider text-slate-500">Respondent / Person Involved (Optional)</p></div>
+      <div>
+        <label for="{{ form.respondent_resident.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">Link Registered Resident</label>
+        {{ form.respondent_resident }}
+      </div>
+      <div>
+        <label for="{{ form.respondent_name.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">Respondent Name</label>
+        {{ form.respondent_name }}
+      </div>
+      <div>
+        <label for="{{ form.respondent_alias.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">Alias / Nickname</label>
+        {{ form.respondent_alias }}
+      </div>
+      <div>
+        <label for="{{ form.respondent_age.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">Approx. Age</label>
+        {{ form.respondent_age }}
+      </div>
+      <div>
+        <label for="{{ form.respondent_gender.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">Gender</label>
+        {{ form.respondent_gender }}
+      </div>
+      <div>
+        <label for="{{ form.respondent_address.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">Address</label>
+        {{ form.respondent_address }}
+      </div>
+    </div>
+
+    <!-- Evidence & Intake Remarks -->
+    <div class="pt-4 border-t border-slate-100 space-y-4">
+      <div>
+        <label for="{{ form.evidence_image.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">Photo Evidence (Optional, JPG/PNG/WEBP max 5 MB)</label>
+        {{ form.evidence_image }}
+        {% if form.evidence_image.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.evidence_image.errors.0 }}</p>{% endif %}
+      </div>
+      <div>
+        <label for="{{ form.admin_remarks.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">Initial Staff Remarks</label>
+        {{ form.admin_remarks }}
+      </div>
+    </div>
+
+    <div class="pt-4 border-t border-slate-100 flex justify-end gap-2">
+      <a href="{% url 'blotter:incident_list' %}" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Cancel</a>
+      <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold cursor-pointer">File &amp; Verify Report</button>
+    </div>
+  </form>
+</div>
+<script>
+  document.querySelectorAll('form input:not([type="radio"]), form select, form textarea').forEach(el => {
+    el.classList.add('w-full', 'rounded-xl', 'border', 'border-slate-300', 'px-3', 'py-2', 'text-sm', 'bg-white');
+  });
+</script>
+{% endblock %}

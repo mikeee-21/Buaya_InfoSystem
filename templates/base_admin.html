@@ -95,10 +95,19 @@
           </a>
           {% endif %}
           {% if user.is_super_admin or 'blotter.manage' in user_perm_codes %}
-          <a href="{% url 'blotter:list' %}" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition {% if ns == 'blotter' %}bg-brand-700 text-white font-semibold shadow-xs{% endif %}">
+          <a href="{% url 'blotter:incident_list' %}" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition {% if vn == 'blotter:incident_list' or vn == 'blotter:incident_create_admin' or vn == 'blotter:incident_review' or vn == 'blotter:incident_settings' or vn == 'blotter:incident_type_edit' or vn == 'blotter:severity_edit' %}bg-brand-700 text-white font-semibold shadow-xs{% endif %}">
+            <span class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 shrink-0 opacity-80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>
+              <span>Incident Reports</span>
+            </span>
+            {% if sidebar_badges.pending_incidents %}
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-slate-950">{{ sidebar_badges.pending_incidents }}</span>
+            {% endif %}
+          </a>
+          <a href="{% url 'blotter:list' %}" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl hover:bg-slate-800 hover:text-white transition {% if vn == 'blotter:list' or vn == 'blotter:create' or vn == 'blotter:detail' or vn == 'blotter:edit' %}bg-brand-700 text-white font-semibold shadow-xs{% endif %}">
             <span class="flex items-center gap-2.5">
               <svg class="w-4 h-4 shrink-0 opacity-80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-              <span>Blotter &amp; Incidents</span>
+              <span>Blotter Cases</span>
             </span>
             {% if sidebar_badges.open_blotter %}
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white">{{ sidebar_badges.open_blotter }}</span>

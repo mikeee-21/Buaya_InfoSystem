@@ -11,7 +11,12 @@ def barangay_context(request):
         profile = None
 
     user_perm_codes = set()
-    sidebar_badges = {"pending_requests": 0, "unread_feedback": 0, "open_blotter": 0}
+    sidebar_badges = {
+        "pending_requests": 0,
+        "unread_feedback": 0,
+        "open_blotter": 0,
+        "pending_incidents": 0,
+    }
 
     if hasattr(request, "user") and request.user.is_authenticated and request.user.is_staff_account:
         try:
@@ -20,7 +25,7 @@ def barangay_context(request):
             user_perm_codes = set()
 
         try:
-            from apps.blotter.models import BlotterCase
+            from apps.blotter.models import BlotterCase, IncidentReport
             from apps.documents.models import DocumentRequest
             from apps.feedback.models import Review
 
@@ -30,6 +35,9 @@ def barangay_context(request):
                 ).count(),
                 "unread_feedback": Review.objects.filter(status=Review.Status.PENDING).count(),
                 "open_blotter": BlotterCase.objects.filter(status__in=BlotterCase.OPEN_STATUSES).count(),
+                "pending_incidents": IncidentReport.objects.filter(
+                    status=IncidentReport.Status.PENDING
+                ).count(),
             }
         except (OperationalError, ProgrammingError):
             pass

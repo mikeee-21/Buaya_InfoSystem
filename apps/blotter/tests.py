@@ -1,11 +1,16 @@
 """Tests for Group B & C upgrades: Blotter clearance screening, Households, ID Card, OR collections & sidebar badges."""
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
+from io import BytesIO
+from django.core import mail
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
+from PIL import Image
 from apps.accounts.models import User
 from apps.accounts.permissions import sync_default_permissions_and_roles
-from apps.blotter.models import BlotterCase
+from apps.blotter.models import BlotterCase, IncidentReport, IncidentType, SeverityLevel
+from apps.blotter.services import get_open_blotter_cases_for_applicant
 from apps.documents.models import CertificateType, DocumentRequest
 from apps.residents.models import Household, Resident, Zone
 
@@ -158,3 +163,214 @@ class GroupBAndCUpgradesTests(TestCase):
         self.client.post(reverse("residents:household_remove_member", args=[self.hh.pk, new_member.pk]))
         new_member.refresh_from_db()
         self.assertIsNone(new_member.household_id)
+
+
+def _make_test_png() -> SimpleUploadedFile:
+    buf = BytesIO()
+    Image.new("RGB", (16, 16), color=(20, 110, 85)).save(buf, format="PNG")
+    return SimpleUploadedFile("evidence.png", buf.getvalue(), content_type="image/png")
+
+
+class IncidentReportingWorkflowTests(TestCase):
+    def setUp(self):
+        self.roles = sync_default_permissions_and_roles()
+        self.secretary = User.objects.create_user(
+            username="sec_inc",
+            password="Password123!",
+            first_name="Ivan",
+            last_name="Sec",
+            email="sec_inc@buaya.local",
+            role=self.roles["barangay-secretary"],
+            is_staff=True,
+        )
+        self.sk = User.objects.create_user(
+            username="sk_inc",
+            password="Password123!",
+            first_name="Miguel",
+            last_name="SK",
+            email="sk_inc@buaya.local",
+            role=self.roles["sk-chairperson"],
+            is_staff=True,
+        )
+        self.zone = Zone.objects.create(name="Purok 2 - Niyog")
+        self.resident = Resident.objects.create(
+            first_name="Janine",
+            last_name="Soriano",
+            sex="Female",
+            date_of_birth=date(1996, 12, 3),
+            place_of_birth="Cebu",
+            zone=self.zone,
+            contact_number="09171112222",
+            is_voter=True,
+        )
+        self.res_user = User.objects.create_user(
+            username="res_inc",
+            password="Password123!",
+            first_name="Janine",
+            last_name="Soriano",
+            email="janine@buaya.local",
+            contact_number="09171112222",
+            resident_profile=self.resident,
+            is_staff=False,
+        )
+        self.inc_type = IncidentType.objects.create(name="Noise / Public Nuisance", sort_order=1)
+        self.sev_major = SeverityLevel.objects.create(
+            name="Major", color=SeverityLevel.Color.ORANGE, sort_order=4, is_critical=True
+        )
+
+    def test_guest_submit_with_image_and_public_track_hides_private_contact(self):
+        mail.outbox.clear()
+        resp = self.client.post(
+            reverse("blotter:public_report"),
+            {
+                "reporter_name": "Guest Reporter",
+                "reporter_contact": "09179998888",
+                "reporter_email": "guest@buaya.local",
+                "relation_to_incident": "Witness",
+                "incident_type": self.inc_type.pk,
+                "severity": self.sev_major.pk,
+                "zone": self.zone.pk,
+                "incident_date": date.today().isoformat(),
+                "incident_time": "10:00",
+                "incident_location": "Main Road",
+                "narrative": "Loud music past quiet hours.",
+                "evidence_image": _make_test_png(),
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        report = IncidentReport.objects.get()
+        self.assertTrue(report.tracking_code.startswith("INC-"))
+        self.assertTrue(report.evidence_image.name.startswith("incidents/"))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn(report.tracking_code, mail.outbox[0].subject)
+
+        # Public tracker exposes status & incident info, NOT reporter phone/email
+        track_resp = self.client.get(reverse("blotter:public_track"), {"code": report.tracking_code})
+        self.assertEqual(track_resp.status_code, 200)
+        self.assertContains(track_resp, report.tracking_code)
+        self.assertContains(track_resp, "Pending Review")
+        self.assertNotContains(track_resp, "09179998888")
+        self.assertNotContains(track_resp, "guest@buaya.local")
+
+    def test_future_incident_date_is_blocked(self):
+        tomorrow = date.today() + timedelta(days=1)
+        resp = self.client.post(
+            reverse("blotter:public_report"),
+            {
+                "reporter_name": "Future Reporter",
+                "reporter_contact": "09170001111",
+                "incident_type": self.inc_type.pk,
+                "severity": self.sev_major.pk,
+                "incident_date": tomorrow.isoformat(),
+                "incident_location": "Corner St",
+                "narrative": "Should fail validation.",
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(IncidentReport.objects.exists())
+        self.assertContains(resp, "cannot be in the future")
+
+    def test_resident_portal_lists_submitted_incident_and_rbac_enforced(self):
+        self.client.force_login(self.res_user)
+        self.client.post(
+            reverse("blotter:public_report"),
+            {
+                "reporter_name": "Janine Soriano",
+                "reporter_contact": "09171112222",
+                "incident_type": self.inc_type.pk,
+                "severity": self.sev_major.pk,
+                "incident_date": date.today().isoformat(),
+                "incident_location": "Santol St",
+                "narrative": "Broken streetlight near court.",
+            },
+        )
+        report = IncidentReport.objects.get()
+        self.assertEqual(report.reporter_resident_id, self.resident.pk)
+
+        portal_resp = self.client.get(reverse("accounts:resident_portal"))
+        self.assertContains(portal_resp, "My Incident Reports")
+        self.assertContains(portal_resp, report.tracking_code)
+
+        # SK Chair lacks blotter.manage -> blocked
+        self.client.force_login(self.sk)
+        denied = self.client.get(reverse("blotter:incident_list"))
+        self.assertEqual(denied.status_code, 403)
+
+    def test_unverified_incident_does_not_flag_clearance_until_converted_to_blotter(self):
+        report = IncidentReport.objects.create(
+            reporter_name="Elena Bautista",
+            reporter_contact="09171110000",
+            reporter_email="elena@buaya.local",
+            respondent_name="Carlo Fernandez",
+            incident_type=self.inc_type,
+            severity=self.sev_major,
+            zone=self.zone,
+            incident_date=date.today(),
+            incident_location="Purok 2",
+            narrative="Dispute over parking.",
+        )
+        # Before conversion: clearance screening returns EMPTY
+        self.assertEqual(
+            get_open_blotter_cases_for_applicant(first_name="Carlo", last_name="Fernandez").count(), 0
+        )
+
+        # Secretary converts incident -> creates BlotterCase & flags clearance screening
+        self.client.force_login(self.secretary)
+        mail.outbox.clear()
+        conv_resp = self.client.post(
+            reverse("blotter:incident_review", args=[report.pk]),
+            {
+                "form_action": "convert",
+                "blotter_incident_type": BlotterCase.IncidentType.NOISE,
+                "complainant_name": "Elena Bautista",
+                "respondent_name": "Carlo Fernandez",
+                "respondent_alias": "Carling",
+                "witnesses": "Neighbor A",
+                "actions_taken": "Summons prepared",
+            },
+        )
+        report.refresh_from_db()
+        self.assertEqual(report.status, IncidentReport.Status.CONVERTED)
+        self.assertIsNotNone(report.blotter_case_id)
+        self.assertRedirects(conv_resp, reverse("blotter:detail", args=[report.blotter_case_id]))
+        self.assertEqual(report.blotter_case.respondent_alias, "Carling")
+        self.assertEqual(report.blotter_case.witnesses, "Neighbor A")
+        self.assertEqual(len(mail.outbox), 1)
+
+        # After conversion: clearance screening NOW flags Carlo Fernandez
+        self.assertEqual(
+            get_open_blotter_cases_for_applicant(first_name="Carlo", last_name="Fernandez").count(), 1
+        )
+
+    def test_admin_walkin_filing_and_lookup_archive_toggle(self):
+        self.client.force_login(self.secretary)
+        resp = self.client.post(
+            reverse("blotter:incident_create_admin"),
+            {
+                "complainant_mode": "walkin",
+                "reporter_name": "Walkin Neighbor",
+                "reporter_contact": "09172223333",
+                "incident_type": self.inc_type.pk,
+                "severity": self.sev_major.pk,
+                "incident_date": date.today().isoformat(),
+                "incident_location": "Market Rd",
+                "narrative": "Sidewalk obstruction complaint.",
+            },
+        )
+        report = IncidentReport.objects.get()
+        self.assertEqual(report.status, IncidentReport.Status.VERIFIED)
+        self.assertTrue(report.is_admin_filed)
+        self.assertRedirects(resp, reverse("blotter:incident_review", args=[report.pk]))
+
+        # Archive & restore lookup via POST
+        self.client.post(reverse("blotter:incident_type_toggle", args=[self.inc_type.pk]))
+        self.inc_type.refresh_from_db()
+        self.assertFalse(self.inc_type.is_active)
+        self.client.post(reverse("blotter:incident_type_toggle", args=[self.inc_type.pk]))
+        self.inc_type.refresh_from_db()
+        self.assertTrue(self.inc_type.is_active)
+
+        # Settings page renders cleanly
+        settings_resp = self.client.get(reverse("blotter:incident_settings"))
+        self.assertEqual(settings_resp.status_code, 200)
+        self.assertContains(settings_resp, self.inc_type.name)
