@@ -1,0 +1,65 @@
+{% extends "base_public.html" %}
+{% block title %}Incident Report Submitted — {{ barangay_profile.name|default:"Barangay Buaya" }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-16">
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden text-center">
+    <div class="bg-gradient-to-br from-brand-800 to-brand-600 text-white p-8">
+      <div class="w-16 h-16 rounded-full bg-white/15 ring-4 ring-white/25 mx-auto flex items-center justify-center mb-4">
+        <svg class="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+      </div>
+      <h1 class="text-2xl font-extrabold">Incident Report Received</h1>
+      <p class="text-sm text-emerald-100 mt-1">Thank you for helping keep {{ barangay_profile.name|default:"Barangay Buaya" }} safe and informed.</p>
+    </div>
+
+    <div class="p-8 space-y-6">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Your Tracking Code</p>
+        <div class="mt-2 inline-flex items-center gap-3 px-5 py-3 rounded-xl bg-emerald-50 border border-emerald-200">
+          <span id="incident-code" class="font-mono text-2xl font-extrabold tracking-wider text-brand-800">{{ report.tracking_code }}</span>
+          <button type="button" onclick="navigator.clipboard.writeText('{{ report.tracking_code }}'); this.innerText='Copied!';" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-xs font-semibold text-brand-700 hover:bg-emerald-100 cursor-pointer">
+            Copy
+          </button>
+        </div>
+        <p class="text-xs text-slate-500 mt-2">Save this code to check verification, barangay actions, and resolution remarks anytime.</p>
+      </div>
+
+      <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left text-sm bg-slate-50 rounded-xl p-4 border border-slate-200">
+        <div>
+          <dt class="text-[11px] font-bold uppercase text-slate-400">Incident Type</dt>
+          <dd class="font-semibold text-slate-800 mt-0.5">{{ report.incident_type.name }}</dd>
+        </div>
+        <div>
+          <dt class="text-[11px] font-bold uppercase text-slate-400">Severity</dt>
+          <dd class="mt-0.5">
+            <span class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold border {{ report.severity.badge_classes }}">{{ report.severity.name }}</span>
+          </dd>
+        </div>
+        <div>
+          <dt class="text-[11px] font-bold uppercase text-slate-400">Location</dt>
+          <dd class="font-medium text-slate-800 mt-0.5">{{ report.incident_location }}</dd>
+        </div>
+        <div>
+          <dt class="text-[11px] font-bold uppercase text-slate-400">Current Status</dt>
+          <dd class="font-semibold text-amber-700 mt-0.5">{{ report.get_status_display }}</dd>
+        </div>
+      </dl>
+
+      <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+        <a href="{% url 'blotter:public_track' %}?code={{ report.tracking_code }}" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-xs transition">
+          Track Report Progress
+        </a>
+        {% if user.is_authenticated and not user.is_staff_account %}
+        <a href="{% url 'accounts:resident_portal' %}" class="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition">
+          Go to My Portal
+        </a>
+        {% else %}
+        <a href="{% url 'core:home' %}" class="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition">
+          Back to Home
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

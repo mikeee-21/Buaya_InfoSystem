@@ -1,0 +1,194 @@
+{% extends "base_admin.html" %}
+{% block title %}Review Incident {{ report.tracking_code }}{% endblock %}
+{% block page_heading %}Incident Report — {{ report.tracking_code }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6" x-data="{ showConvert: {% if open_convert_panel %}true{% else %}false{% endif %} }">
+  <!-- Top Summary Card -->
+  <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-mono text-xs font-bold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-lg">{{ report.tracking_code }}</span>
+        <span class="px-2.5 py-1 rounded-full text-xs font-bold border {{ report.severity.badge_classes }}">{{ report.severity.name }}</span>
+        <span class="px-2.5 py-1 rounded-full text-xs font-bold border {{ report.status_badge_classes }}">{{ report.get_status_display }}</span>
+        {% if report.is_admin_filed %}
+        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">Filed by Staff</span>
+        {% endif %}
+      </div>
+      <h2 class="text-xl font-extrabold text-slate-900 mt-2">{{ report.incident_type.name }}</h2>
+      <p class="text-xs text-slate-500 mt-0.5">
+        Incident: {{ report.incident_date|date:"F d, Y" }}{% if report.incident_time %} at {{ report.incident_time|time:"g:i A" }}{% endif %}
+        &middot; Submitted {{ report.created_at|date:"M d, Y h:i A" }}
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <a href="{% url 'blotter:public_track' %}?code={{ report.tracking_code }}" target="_blank" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">
+        Preview Public Tracker &#8599;
+      </a>
+      <a href="{% url 'blotter:incident_list' %}" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">
+        &larr; Back to Queue
+      </a>
+    </div>
+  </div>
+
+  {% if report.blotter_case %}
+  <div class="bg-violet-50 border border-violet-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div>
+      <p class="text-xs font-bold uppercase text-violet-700">Escalated to Official Blotter</p>
+      <p class="text-sm font-semibold text-violet-950 mt-0.5">
+        Linked to Katarungang Pambarangay Case <span class="font-mono font-bold">{{ report.blotter_case.case_number }}</span> ({{ report.blotter_case.get_status_display }}).
+      </p>
+    </div>
+    <a href="{% url 'blotter:detail' report.blotter_case.pk %}" class="px-4 py-2 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-xs font-bold shrink-0">
+      Open Blotter Case &rarr;
+    </a>
+  </div>
+  {% endif %}
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Column: Details & Evidence -->
+    <div class="lg:col-span-7 space-y-6">
+      <!-- Reporter & Respondent Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-1.5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Reporting Person</p>
+          <p class="font-bold text-slate-900 text-base">{{ report.reporter_name }}</p>
+          {% if report.relation_to_incident %}<p class="text-xs text-slate-600">Relation: <span class="font-semibold">{{ report.relation_to_incident }}</span></p>{% endif %}
+          <p class="text-xs text-slate-600">Contact: <span class="font-medium">{{ report.reporter_contact }}</span></p>
+          {% if report.reporter_email %}<p class="text-xs text-slate-600">Email: {{ report.reporter_email }}</p>{% endif %}
+          {% if report.reporter_resident %}
+          <a href="{% url 'residents:detail' report.reporter_resident.pk %}" class="inline-block mt-1 text-xs font-semibold text-brand-700 hover:underline">
+            View Linked Resident Profile &rarr;
+          </a>
+          {% endif %}
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-1.5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Respondent / Person Involved</p>
+          {% if report.respondent_name or report.respondent_alias %}
+            <p class="font-bold text-slate-900 text-base">
+              {{ report.respondent_name|default:"Unknown Name" }}
+              {% if report.respondent_alias %}<span class="text-xs font-normal text-slate-500">({{ report.respondent_alias }})</span>{% endif %}
+            </p>
+            <p class="text-xs text-slate-600">
+              {{ report.respondent_gender }}{% if report.respondent_age %} &middot; Approx. {{ report.respondent_age }} yrs old{% endif %}
+            </p>
+            {% if report.respondent_address %}<p class="text-xs text-slate-600">{{ report.respondent_address }}</p>{% endif %}
+            {% if report.respondent_resident %}
+            <a href="{% url 'residents:detail' report.respondent_resident.pk %}" class="inline-block mt-1 text-xs font-semibold text-brand-700 hover:underline">
+              View Respondent Profile &rarr;
+            </a>
+            {% endif %}
+          {% else %}
+            <p class="text-xs text-slate-400 italic mt-2">No specific respondent named in this report.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Incident Narrative & Location -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4 text-sm">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Exact Location</p>
+          <p class="font-semibold text-slate-900">{{ report.incident_location }}{% if report.zone %} <span class="text-slate-500 font-normal">({{ report.zone.name }})</span>{% endif %}</p>
+        </div>
+        <div class="pt-3 border-t border-slate-100">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Narrative</p>
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 text-slate-800 whitespace-pre-line leading-relaxed">{{ report.narrative }}</div>
+        </div>
+      </div>
+
+      <!-- Evidence Viewer -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">Submitted Photo Evidence</p>
+        {% if report.evidence_image %}
+          <a href="{{ report.evidence_image.url }}" target="_blank" class="block rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
+            <img src="{{ report.evidence_image.url }}" alt="Incident Evidence" class="max-h-96 w-full object-contain hover:opacity-95 transition">
+          </a>
+          <p class="text-[11px] text-slate-500 mt-2 text-center">Click photo to open full resolution in a new tab.</p>
+        {% else %}
+          <p class="text-xs text-slate-400 italic py-4 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">No photo evidence was attached to this report.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Right Column: Barangay Actions & Convert to Blotter -->
+    <div class="lg:col-span-5 space-y-6">
+      <!-- Status & Remarks Form -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+        <h3 class="text-base font-bold text-slate-900 mb-1">Update Action &amp; Progress</h3>
+        <p class="text-xs text-slate-500 mb-4">Updates and remarks appear on the resident's live tracker and trigger an email if provided.</p>
+
+        {% if report.blotter_case %}
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
+          <p class="font-bold text-slate-800">Report Closed via Blotter Escalation</p>
+          <p>Manage ongoing hearings, mediation, and settlement inside <a href="{% url 'blotter:detail' report.blotter_case.pk %}" class="font-semibold text-violet-700 hover:underline">{{ report.blotter_case.case_number }}</a>.</p>
+          {% if report.admin_remarks %}
+          <p class="pt-2 mt-2 border-t border-slate-200 whitespace-pre-line text-slate-700">{{ report.admin_remarks }}</p>
+          {% endif %}
+        </div>
+        {% else %}
+        <form method="post" class="space-y-4">
+          {% csrf_token %}
+          <input type="hidden" name="form_action" value="update">
+          {% for field in review_form %}
+          <div>
+            <label for="{{ field.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<p class="text-xs text-rose-600 mt-1">{{ field.errors.0 }}</p>{% endif %}
+          </div>
+          {% endfor %}
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-xs cursor-pointer transition">
+            Save Status &amp; Remarks
+          </button>
+        </form>
+        {% endif %}
+
+        {% if report.reviewed_by %}
+        <p class="text-[11px] text-slate-400 mt-4 pt-3 border-t border-slate-100">
+          Last reviewed by <span class="font-semibold text-slate-600">{{ report.reviewed_by.full_name }}</span> &middot; {{ report.updated_at|date:"M d, Y h:i A" }}
+        </p>
+        {% endif %}
+      </div>
+
+      <!-- One-Click Convert to Official Blotter -->
+      {% if not report.blotter_case %}
+      <div class="bg-white rounded-2xl border border-amber-200 shadow-xs overflow-hidden">
+        <div class="px-6 py-4 bg-amber-50/70 border-b border-amber-200 flex items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-amber-950">Escalate to Official Blotter</h3>
+            <p class="text-[11px] text-amber-800">Creates a formal Katarungang Pambarangay case &amp; enables Clearance Screening.</p>
+          </div>
+          <button type="button" @click="showConvert = !showConvert" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer shrink-0">
+            <span x-text="showConvert ? 'Hide' : 'Convert'"></span>
+          </button>
+        </div>
+        <form method="post" x-show="showConvert" x-cloak class="p-6 space-y-3">
+          {% csrf_token %}
+          <input type="hidden" name="form_action" value="convert">
+          {% for field in convert_form %}
+          <div>
+            <label for="{{ field.id_for_label }}" class="block text-xs font-semibold text-slate-700 mb-1">
+              {{ field.label }}{% if field.field.required %} <span class="text-rose-500">*</span>{% endif %}
+            </label>
+            {{ field }}
+            {% if field.errors %}<p class="text-xs text-rose-600 mt-1">{{ field.errors.0 }}</p>{% endif %}
+          </div>
+          {% endfor %}
+          <button type="submit" onclick="return confirm('Convert this report into an official Barangay Blotter case? This enables clearance screening for the named respondent.');" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold shadow-xs cursor-pointer transition">
+            Confirm &amp; Convert to Blotter Case
+          </button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('form input, form select, form textarea').forEach(el => {
+    if (el.type !== 'hidden') {
+      el.classList.add('w-full', 'rounded-xl', 'border', 'border-slate-300', 'px-3', 'py-2', 'text-sm', 'bg-white', 'focus:border-brand-600', 'outline-none');
+    }
+  });
+</script>
+{% endblock %}

@@ -2,6 +2,14 @@
 {% block title %}Track Document Request — {{ barangay_profile.name }}{% endblock %}
 {% block content %}
 <div class="max-w-2xl mx-auto px-4 py-14 space-y-6">
+  <!-- Switcher Tabs -->
+  <div class="flex justify-center">
+    <div class="inline-flex p-1 rounded-xl bg-slate-200/70 text-xs font-semibold">
+      <a href="{% url 'documents:public_track' %}" class="px-4 py-2 rounded-lg bg-white text-brand-700 shadow-xs">Document Request (BB-)</a>
+      <a href="{% url 'blotter:public_track' %}" class="px-4 py-2 rounded-lg text-slate-600 hover:text-slate-900 transition">Incident Report (INC-)</a>
+    </div>
+  </div>
+
   <div class="text-center">
     <h1 class="text-3xl font-extrabold text-slate-900">Track Your Document Request</h1>
     <p class="text-sm text-slate-600 mt-1">Enter your Barangay Buaya tracking code (e.g., <span class="font-mono">BB-2026-XXXXXX</span>) to check live status.</p>

@@ -146,6 +146,7 @@ class ResidentPortalView(ResidentRequiredMixin, TemplateView):
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
+        from apps.blotter.models import IncidentReport
         from apps.documents.models import DocumentRequest
 
         ctx = super().get_context_data(**kwargs)
@@ -156,6 +157,15 @@ class ResidentPortalView(ResidentRequiredMixin, TemplateView):
             cond |= Q(resident=resident)
         ctx["my_requests"] = (
             DocumentRequest.objects.select_related("certificate_type").filter(cond).distinct().order_by("-created_at")
+        )
+        inc_cond = Q(submitted_by=self.request.user)
+        if resident is not None:
+            inc_cond |= Q(reporter_resident=resident)
+        ctx["my_incidents"] = (
+            IncidentReport.objects.select_related("incident_type", "severity", "blotter_case")
+            .filter(inc_cond)
+            .distinct()
+            .order_by("-created_at")
         )
         return ctx
 

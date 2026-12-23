@@ -35,6 +35,7 @@
           <a href="{% url 'core:barangay_profile_public' %}" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition">About</a>
           <a href="{% url 'officials:public_directory' %}" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition">Officials</a>
           <a href="{% url 'events:public_calendar' %}" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition">Calendar</a>
+          <a href="{% url 'blotter:public_report' %}" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition">Report Incident</a>
           <a href="{% url 'documents:public_track' %}" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition">Track</a>
           <a href="{% url 'feedback:public_form' %}" class="px-3 py-2 rounded-lg text-slate-700 hover:bg-brand-50 hover:text-brand-700 transition">Feedback</a>
           {% block public_nav_links %}{% endblock %}
@@ -81,7 +82,8 @@
       <a href="{% url 'announcements:public_list' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-brand-50">Announcements</a>
       <a href="{% url 'events:public_calendar' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-brand-50">Event Calendar</a>
       <a href="{% url 'documents:public_request' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-brand-50">Request Document</a>
-      <a href="{% url 'documents:public_track' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-brand-50">Track Request</a>
+      <a href="{% url 'blotter:public_report' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-brand-50">Report Incident</a>
+      <a href="{% url 'documents:public_track' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-brand-50">Track Request / Report</a>
       <a href="{% url 'feedback:public_form' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-brand-50">Send Feedback</a>
       {% block public_mobile_nav_links %}{% endblock %}
       <div class="pt-2 border-t border-slate-100 space-y-1.5">
@@ -126,7 +128,8 @@
         <ul class="space-y-1.5 text-sm">
           <li><a href="{% url 'core:barangay_profile_public' %}" class="hover:text-white transition">Barangay Profile</a></li>
           <li><a href="{% url 'documents:public_request' %}" class="hover:text-white transition">Request Document</a></li>
-          <li><a href="{% url 'documents:public_track' %}" class="hover:text-white transition">Track Document Request</a></li>
+          <li><a href="{% url 'blotter:public_report' %}" class="hover:text-white transition">Report an Incident</a></li>
+          <li><a href="{% url 'documents:public_track' %}" class="hover:text-white transition">Track Request / Incident</a></li>
           <li><a href="{% url 'feedback:public_form' %}" class="hover:text-white transition">Send Resident Feedback</a></li>
           <li><a href="{% url 'accounts:login' %}" class="hover:text-white transition">Staff / Official Login</a></li>
         </ul>

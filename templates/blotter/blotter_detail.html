@@ -9,6 +9,11 @@
       <span class="px-2.5 py-1 rounded-full text-xs font-bold {% if case.is_open %}bg-rose-50 text-rose-700{% else %}bg-emerald-50 text-emerald-700{% endif %}">
         {{ case.get_status_display }}
       </span>
+      {% if case.source_incident_report %}
+      <a href="{% url 'blotter:incident_review' case.source_incident_report.pk %}" class="ml-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-violet-50 text-violet-700 hover:bg-violet-100">
+        From Incident {{ case.source_incident_report.tracking_code }} &rarr;
+      </a>
+      {% endif %}
       <h2 class="mt-2 text-xl font-bold text-slate-900">{{ case.get_incident_type_display }}</h2>
       <p class="text-xs text-slate-500">Incident Date: {{ case.incident_date|date:"F d, Y" }} &middot; Location: {{ case.incident_location }}</p>
     </div>
@@ -28,7 +33,7 @@
     </div>
     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-2">
       <p class="text-xs font-bold uppercase text-slate-400">Respondent</p>
-      <p class="font-bold text-slate-900 text-base">{{ case.respondent_name }}</p>
+      <p class="font-bold text-slate-900 text-base">{{ case.respondent_name }}{% if case.respondent_alias %} <span class="text-xs font-normal text-slate-500">({{ case.respondent_alias }})</span>{% endif %}</p>
       {% if case.respondent_resident %}
         <a href="{% url 'residents:detail' case.respondent_resident.pk %}" class="text-xs font-semibold text-brand-700 hover:underline">View Resident Profile &rarr;</a>
       {% endif %}
@@ -40,6 +45,18 @@
       <p class="text-xs font-bold uppercase text-slate-400 mb-1">Incident Narrative</p>
       <p class="text-slate-700 whitespace-pre-line leading-relaxed">{{ case.narrative }}</p>
     </div>
+    {% if case.witnesses %}
+    <div class="pt-3 border-t border-slate-100">
+      <p class="text-xs font-bold uppercase text-slate-400 mb-1">Witnesses</p>
+      <p class="text-slate-700 whitespace-pre-line">{{ case.witnesses }}</p>
+    </div>
+    {% endif %}
+    {% if case.actions_taken %}
+    <div class="pt-3 border-t border-slate-100">
+      <p class="text-xs font-bold uppercase text-slate-400 mb-1">Actions Taken</p>
+      <p class="text-slate-700 whitespace-pre-line">{{ case.actions_taken }}</p>
+    </div>
+    {% endif %}
     {% if case.hearing_date %}
     <div class="pt-3 border-t border-slate-100">
       <p class="text-xs font-bold uppercase text-slate-400">Scheduled Mediation / Hearing</p>
