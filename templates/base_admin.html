@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}Portal — {{ barangay_profile.name|default:"Barangay Buaya" }}{% endblock %}</title>
+  <title>{% block title %}Portal — Buaya InfoSystem{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -27,7 +27,7 @@
           <img src="{% static 'img/logo.jpg' %}" alt="Logo" class="h-9 w-9 rounded-full object-cover ring-2 ring-brand-500">
         {% endif %}
         <div class="min-w-0">
-          <p class="text-sm font-bold text-white truncate">{{ barangay_profile.name|default:"Barangay Buaya" }}</p>
+          <p class="text-sm font-bold text-white truncate">Buaya InfoSystem</p>
           <p class="text-[11px] text-emerald-400 font-medium truncate">
             {% if user.is_super_admin %}Super Admin Console{% else %}{{ user.role.name|default:"Staff Portal" }}{% endif %}
           </p>

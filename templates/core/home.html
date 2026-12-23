@@ -1,6 +1,6 @@
 {% extends "base_public.html" %}
 {% load static %}
-{% block title %}{{ barangay_profile.name|default:"Barangay Buaya" }} — Official Information System{% endblock %}
+{% block title %}Buaya InfoSystem — {{ barangay_profile.name|default:"Barangay Buaya" }}{% endblock %}
 {% block content %}
 <!-- Hero Banner -->
 <section class="relative bg-gradient-to-br from-brand-900 via-brand-800 to-slate-900 text-white overflow-hidden">
@@ -19,21 +19,22 @@
 
   <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
     <div class="lg:col-span-7">
-      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-emerald-200 ring-1 ring-white/20 mb-4">
-        Official Digital Citizen Portal &middot; {{ barangay_profile.municipality }}
+      <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-bold bg-white/10 text-emerald-200 ring-1 ring-white/20 mb-4">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        Buaya InfoSystem &middot; Official Digital Portal &middot; {{ barangay_profile.municipality }}
       </span>
       <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight">
-        Welcome to {{ barangay_profile.name|default:"Barangay Buaya" }}
+        Welcome to <span class="text-emerald-300">Buaya InfoSystem</span>
       </h1>
       <p class="mt-4 text-base sm:text-lg text-slate-200 leading-relaxed">
-        Request barangay certificates online, track approval in real time, stay informed with community announcements and events, and connect with your Barangay Council.
+        The centralized digital hub of {{ barangay_profile.name|default:"Barangay Buaya" }} — delivering official announcements directly to every purok, letting residents request and track barangay certificates online, and enabling real-time community incident reporting.
       </p>
       <div class="mt-8 flex flex-wrap gap-3">
-        <a href="{% url 'documents:public_request' %}" class="px-5 py-3 rounded-xl bg-white text-brand-800 font-bold text-sm hover:bg-emerald-50 shadow-sm transition">
-          Request a Certificate
+        <a href="{% url 'announcements:public_list' %}" class="px-5 py-3 rounded-xl bg-white text-brand-800 font-bold text-sm hover:bg-emerald-50 shadow-sm transition">
+          Latest Announcements
         </a>
-        <a href="{% url 'documents:public_track' %}" class="px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-sm shadow-sm transition">
-          Track Request Status
+        <a href="{% url 'documents:public_request' %}" class="px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-sm shadow-sm transition">
+          Request a Certificate
         </a>
         <a href="{% url 'blotter:public_report' %}" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm ring-1 ring-white/25 transition">
           Report an Incident
@@ -45,11 +46,15 @@
       <div class="flex items-center gap-3">
         <img src="{% if barangay_profile and barangay_profile.logo %}{{ barangay_profile.logo.url }}{% else %}{% static 'img/logo.jpg' %}{% endif %}" alt="Seal" class="h-12 w-12 rounded-full object-cover ring-2 ring-white/30">
         <div>
-          <p class="font-bold text-white">{{ barangay_profile.name }}</p>
-          <p class="text-xs text-emerald-200">{{ barangay_profile.office_hours_display }}</p>
+          <p class="font-bold text-white">Buaya InfoSystem</p>
+          <p class="text-xs text-emerald-200">{{ barangay_profile.name }} &middot; {{ barangay_profile.office_hours_display }}</p>
         </div>
       </div>
       <div class="grid grid-cols-2 gap-3 pt-2 text-xs">
+        <a href="{% url 'documents:public_track' %}" class="p-3 rounded-xl bg-white/10 hover:bg-white/15 transition">
+          <p class="font-bold text-white">Track Status</p>
+          <p class="text-emerald-100/80 mt-0.5">Certificates &amp; incidents</p>
+        </a>
         <a href="{% url 'officials:public_directory' %}" class="p-3 rounded-xl bg-white/10 hover:bg-white/15 transition">
           <p class="font-bold text-white">Officials Directory</p>
           <p class="text-emerald-100/80 mt-0.5">Barangay &amp; SK Council</p>
@@ -62,33 +67,54 @@
           <p class="font-bold text-white">Citizen Feedback</p>
           <p class="text-emerald-100/80 mt-0.5">Rate &amp; share suggestions</p>
         </a>
-        <a href="{% url 'core:barangay_profile_public' %}" class="p-3 rounded-xl bg-white/10 hover:bg-white/15 transition">
-          <p class="font-bold text-white">Barangay Profile</p>
-          <p class="text-emerald-100/80 mt-0.5">Contacts &amp; location</p>
-        </a>
       </div>
     </div>
   </div>
 </section>
 
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-16">
-  <!-- Mission & Vision -->
-  <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
-    <div class="bg-white rounded-2xl border border-slate-200 p-7 shadow-xs">
-      <h2 class="text-lg font-bold text-brand-700 mb-2">Our Mission</h2>
-      <p class="text-sm text-slate-600 leading-relaxed">{{ barangay_profile.mission }}</p>
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
+  <!-- Why Buaya InfoSystem: Built to Reach Every Purok -->
+  <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+      <div class="w-10 h-10 rounded-xl bg-emerald-50 text-brand-700 flex items-center justify-center mb-3">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+      </div>
+      <h2 class="text-base font-bold text-slate-900">Reaching Every Purok Directly</h2>
+      <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+        Centralized barangay advisories ensure every resident stays informed — even in distant or hard-to-reach areas that staff cannot always visit door-to-door.
+      </p>
     </div>
-    <div class="bg-white rounded-2xl border border-slate-200 p-7 shadow-xs">
-      <h2 class="text-lg font-bold text-brand-700 mb-2">Our Vision</h2>
-      <p class="text-sm text-slate-600 leading-relaxed">{{ barangay_profile.vision }}</p>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+      <div class="w-10 h-10 rounded-xl bg-emerald-50 text-brand-700 flex items-center justify-center mb-3">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      </div>
+      <h2 class="text-base font-bold text-slate-900">Online Certificates &amp; QR Verification</h2>
+      <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+        Request Barangay Clearances, Residency, Indigency, or Business Permits online, track approval with a code, and verify authenticity via QR.
+      </p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+      <div class="w-10 h-10 rounded-xl bg-emerald-50 text-brand-700 flex items-center justify-center mb-3">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>
+      </div>
+      <h2 class="text-base font-bold text-slate-900">Transparent Incident Reporting</h2>
+      <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+        Submit community hazards, disturbances, or concerns with optional photo evidence and track verification and barangay actions in real time.
+      </p>
     </div>
   </section>
 
-  <!-- Latest Announcements -->
+  <!-- Latest Announcements (Spotlighted Front & Center) -->
   <section>
-    <div class="flex items-center justify-between mb-6">
-      <h2 class="text-2xl font-extrabold text-slate-900">Latest Announcements</h2>
-      <a href="{% url 'announcements:public_list' %}" class="text-sm font-semibold text-brand-700 hover:underline">View all &rarr;</a>
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-brand-700">Centralized Community Bulletin</span>
+        <h2 class="text-2xl font-extrabold text-slate-900 mt-0.5">Latest Barangay Announcements</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Official updates published directly by {{ barangay_profile.name|default:"Barangay Buaya" }} for all puroks.</p>
+      </div>
+      <a href="{% url 'announcements:public_list' %}" class="text-sm font-semibold text-brand-700 hover:underline shrink-0">View all announcements &rarr;</a>
     </div>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
       {% for ann in latest_announcements %}
@@ -112,6 +138,18 @@
       {% empty %}
       <p class="col-span-full text-sm text-slate-500">No announcements published yet.</p>
       {% endfor %}
+    </div>
+  </section>
+
+  <!-- Mission & Vision -->
+  <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div class="bg-white rounded-2xl border border-slate-200 p-7 shadow-xs">
+      <h2 class="text-lg font-bold text-brand-700 mb-2">Our Mission</h2>
+      <p class="text-sm text-slate-600 leading-relaxed">{{ barangay_profile.mission }}</p>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-200 p-7 shadow-xs">
+      <h2 class="text-lg font-bold text-brand-700 mb-2">Our Vision</h2>
+      <p class="text-sm text-slate-600 leading-relaxed">{{ barangay_profile.vision }}</p>
     </div>
   </section>
 
